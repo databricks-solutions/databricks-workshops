@@ -141,9 +141,11 @@ print(f"Your schema:  {S}\nYour tables:  {', '.join(GENIE_TABLES)}\n\n"
 
 RENEWAL_DEFINITION = genie_config.RENEWAL_DEFINITION
 RENEWAL_QUESTION = "Which clinics are our biggest renewal risk?"
-RENEWAL_SQL = genie_config.renewal_risk_sql(S)
+GENIE_S = genie_schema()  # the schema your Genie Agent's tables come from
+RENEWAL_SQL = genie_config.renewal_risk_sql(GENIE_S)
 
-print(f"── 1. Definition (paste at the end of General Instructions) ──\n{RENEWAL_DEFINITION}\n\n"
+print(f"Your Genie Agent's tables are in: {GENIE_S}\n\n"
+      f"── 1. Definition (paste at the end of General Instructions) ──\n{RENEWAL_DEFINITION}\n\n"
       f"── 2. Example question (paste as the example's title) ──\n{RENEWAL_QUESTION}\n\n"
       f"── 3. Example SQL (paste as the example's SQL) ──\n{RENEWAL_SQL}")
 
@@ -204,7 +206,7 @@ print(f"── 1. Definition (paste at the end of General Instructions) ──\n
 BENCHMARK_QUESTION = "Which clinics are at risk of churning?"
 BENCHMARK_SQL = f"SELECT clinic_name, renewal_date, arr_usd\nFROM (\n{RENEWAL_SQL}\n)\nORDER BY renewal_date"
 
-print(f"── Benchmark question ──\n{BENCHMARK_QUESTION}\n\n── Ground truth SQL answer ──\n{BENCHMARK_SQL}")
+print(f"Your Genie Agent's tables are in: {GENIE_S}\n\n── Benchmark question ──\n{BENCHMARK_QUESTION}\n\n── Ground truth SQL answer ──\n{BENCHMARK_SQL}")
 
 # COMMAND ----------
 

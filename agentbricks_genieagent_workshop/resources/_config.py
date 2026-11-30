@@ -61,6 +61,30 @@ def set_persona(persona: str):
     return spark.sql(f"SELECT persona, display_name FROM {S}.my_persona").first()
 
 
+def genie_schema():
+    """Schema behind your newest Genie Agent built on the kit tables, so pasted SQL matches the tables it uses.
+    Only your own schema or the presenters' shared copy count; falls back to your schema."""
+    import json
+    from databricks.sdk import WorkspaceClient
+    w = WorkspaceClient()
+    try:
+        spaces = w.api_client.do("GET", "/api/2.0/genie/spaces", query={"page_size": 50}).get("spaces", [])
+    except Exception:
+        return S
+    for sp in sorted(spaces, key=lambda x: x.get("create_time", ""), reverse=True)[:20]:
+        if sp.get("title", "").startswith("Agent Bricks Workshop:"):  # the presenters' backup agent, not yours
+            continue
+        try:
+            d = w.api_client.do("GET", f"/api/2.0/genie/spaces/{sp['space_id']}", query={"include_serialized_space": "true"})
+        except Exception:
+            continue  # not yours to edit
+        tables = [t["identifier"] for t in json.loads(d.get("serialized_space") or "{}").get("data_sources", {}).get("tables", [])]
+        schemas = {t.rsplit(".", 1)[0] for t in tables}
+        if len(schemas) == 1 and schemas <= {S, WORKSHOP_S} and {t.rsplit(".", 1)[1] for t in tables} <= set(GENIE_TABLES):
+            return schemas.pop()
+    return S
+
+
 def setting(key: str, value: str | None = None):
     """Read (or save) a value shared between notebooks, such as your Genie Agent's id."""
     if value is not None:
