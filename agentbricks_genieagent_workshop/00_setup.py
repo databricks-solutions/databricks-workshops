@@ -131,7 +131,7 @@ for name in comments:
 # MAGIC 1. Creates four personas, from *sees everything* to *sees one clinic*.
 # MAGIC 2. Attaches a row filter to every clinic table, so each table only shows the clinics your **current persona** may see.
 # MAGIC
-# MAGIC You start as the **billing analyst**, who sees all 120 clinics. In notebooks 01 and 02 you'll switch personas with `set_persona(...)` and watch the answers change.
+# MAGIC You start as the **billing analyst**, who sees all 120 clinics. In notebooks 01 and 02 you'll switch personas with `set_persona(...)` and watch the answers change. Running this notebook again puts you back to the billing analyst.
 # MAGIC
 # MAGIC **What you should see:** a table with the four personas.
 # MAGIC
@@ -168,6 +168,7 @@ spark.sql(f"""CREATE OR REPLACE FUNCTION {S}.rf_clinic_scope(tid STRING) RETURNS
                  WHERE c.tenant_id = tid)""")
 for t in [n for n in comments if n not in ("dim_payer", "documents")]:
     spark.sql(f"ALTER TABLE {S}.{t} SET ROW FILTER {S}.rf_clinic_scope ON (tenant_id)")
+set_persona("billing_analyst")  # every run starts you as the billing analyst, even after switching in 01 or 02
 display(spark.table(f"{S}.personas"))
 
 # COMMAND ----------
