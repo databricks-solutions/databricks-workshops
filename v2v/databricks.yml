@@ -1,0 +1,29 @@
+# Vibe-to-Value (V2V) workshop: industry notebooks.
+#
+# The bundle deploys every notebook in this folder and one schema for each notebook. Each notebook creates its demo
+# tables and volumes in its own schema. Destroy drops the schemas. To add an industry notebook, add the notebook to
+# this folder and its schema to resources/v2v.schemas.yml. It then ships with the same button. See README.md.
+bundle:
+  name: v2v
+  databricks_cli_version: ">= 1.7.0"
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    description: >-
+      Existing Unity Catalog catalog for the schemas. The bundle creates (and destroy drops) only its own schemas in
+      it. The catalog is never changed. Defaults to `workspace`, the default catalog in Databricks Free Edition.
+    default: workspace
+
+presets:
+  name_prefix: "[v2v] "
+  trigger_pause_status: PAUSED
+  tags:
+    workshop: v2v
+
+targets:
+  dev:
+    # Default target, used by Open in Databricks. No host: it deploys to the workspace it is opened in.
+    default: true
