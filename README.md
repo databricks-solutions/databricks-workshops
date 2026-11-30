@@ -7,6 +7,7 @@ This repository contains a collection of Databricks workshops designed for direc
 
 | Workshop | What it is | How to run it |
 |---|---|---|
+| [`agentbricks_genieagent_workshop`](agentbricks_genieagent_workshop/) | Kasterwell Health: build and tune a Genie Agent, then build, deploy and change a governed agent with memory using the Agent Bricks CLI (Beta) | Run its three notebooks in order (see its README); needs a work-email trial |
 | [`dbsql_workshop`](dbsql_workshop/) | Bean & Brew Coffee Co.: Databricks SQL on a fictional coffee chain, from raw data to a dashboard, a Genie agent and alerts | **Open in Databricks** button in its README |
 | [`geniecode_biopharma_rnd`](geniecode_biopharma_rnd/) | Genie Code for biopharma R&D: exercises from the Databricks and NVIDIA workshop, from small-molecule screening to variant calling | A prepared lab workspace (see its README), then `exercises/SETUP.md` |
 | [`v2v`](v2v/) | Vibing to Value: the build day guide and industry notebooks (Sales, CFO, Financial Services, Manufacturing, Healthcare) built with AI Functions, MLflow and Genie | Open the notebook for your industry |
