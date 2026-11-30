@@ -1,0 +1,23 @@
+# One schema for each industry notebook. Destroy drops each schema with every table, volume and view inside.
+resources:
+  schemas:
+    v2v_sales:
+      name: sales
+      catalog_name: ${var.catalog}
+      comment: Sales notebook (customer 360, lead scoring, churn and upsell). Synthetic data.
+    v2v_finance:
+      name: finance
+      catalog_name: ${var.catalog}
+      comment: Office of the CFO notebook (FP&A, cash forecasting, revenue assurance). Synthetic data.
+    v2v_fins_doc_intel:
+      name: fins_doc_intel
+      catalog_name: ${var.catalog}
+      comment: Financial Services notebook (loan, investment and claims document intelligence). Synthetic data.
+    v2v_mfg_doc_intel:
+      name: mfg_doc_intel
+      catalog_name: ${var.catalog}
+      comment: Manufacturing notebook (order, invoice and engineering document intelligence). Synthetic data.
+    v2v_hls:
+      name: hls
+      catalog_name: ${var.catalog}
+      comment: Healthcare notebook (patient demand, workforce and claims intelligence). Synthetic data.

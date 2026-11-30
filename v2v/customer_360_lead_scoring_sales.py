@@ -44,12 +44,12 @@
 # MAGIC |---|---|
 # MAGIC | **S.0** | Installs the Python libraries for the MLflow steps (MLflow 3, Databricks Feature Engineering, scikit-learn, SHAP, Faker) in **one** `%pip` call and restarts Python |
 # MAGIC | **S.1** | Creates the widgets |
-# MAGIC | **S.2** | Creates / selects the catalog, the `sales` schema and the `crm_export` volume, and turns the widget values into SQL session variables |
+# MAGIC | **S.2** | Selects the catalog and the `v2v_sales` schema (the bundle creates the schema), creates the `crm_export` volume, and turns the widget values into SQL session variables |
 # MAGIC | **S.3** | Loads the Python helper functions used later (Unity Catalog links, SQL warehouse runner, Genie, MLflow, dashboard) |
 # MAGIC
 # MAGIC | Widget | Meaning | Default |
 # MAGIC |---|---|---|
-# MAGIC | `catalog` / `schema` | Where tables are created in **Unity Catalog**. It's created with `IF NOT EXISTS`, so other demo notebooks can share it. If you can't create catalogs, the current catalog is used | `demo_cfo_sales` / `sales` |
+# MAGIC | `catalog` / `schema` | Where tables are created in **Unity Catalog**. The deployed bundle creates the schema in the `workspace` catalog. Change both widgets only to use a schema that you created | `workspace` / `v2v_sales` |
 # MAGIC | `match_threshold` | `ai_similarity` score at or above which two records are auto-matched | `0.85` |
 # MAGIC | `review_floor` | Pairs between this and `match_threshold` are borderline — `ai_classify` decides | `0.60` |
 # MAGIC | `enrich_with_web_search` | Ground `ai_enrich` in a web search (if your workspace has it) | `no` |
@@ -84,8 +84,8 @@ GENIE_QUESTIONS = [
     "Which accounts are best for upsell?",
     "Why is ARR at risk going up?",
 ]
-dbutils.widgets.text("catalog", "demo_cfo_sales", "1. Catalog")
-dbutils.widgets.text("schema", "sales", "2. Schema")
+dbutils.widgets.text("catalog", "workspace", "1. Catalog")
+dbutils.widgets.text("schema", "v2v_sales", "2. Schema")
 dbutils.widgets.dropdown("match_threshold", "0.85", ["0.80", "0.85", "0.90"], "3. Auto-match at similarity ≥")
 dbutils.widgets.dropdown("review_floor", "0.60", ["0.50", "0.60", "0.70"], "4. ai_classify borderline pairs from")
 dbutils.widgets.dropdown("enrich_with_web_search", "no", ["no", "yes"], "5. Ground ai_enrich in web search")
@@ -96,15 +96,8 @@ dbutils.widgets.text("custom_question", "", "8. ...or type your own Genie questi
 # COMMAND ----------
 
 # Changed a widget? Re-run this cell (S.2) and the helpers (S.3), then the cells you want to refresh.
-cat = dbutils.widgets.get("catalog").strip() or "demo_cfo_sales"
-sch = dbutils.widgets.get("schema").strip() or "sales"
-try:
-    spark.sql(f"CREATE CATALOG IF NOT EXISTS `{cat}` COMMENT 'AI Functions demos (synthetic data)'")
-except Exception as e:
-    fallback = spark.sql("SELECT current_catalog()").first()[0]
-    print(f"⚠️ You don't have permission to create catalog '{cat}' — using the current catalog '{fallback}' instead.")
-    cat = fallback
-spark.sql(f"CREATE SCHEMA IF NOT EXISTS `{cat}`.`{sch}` COMMENT 'Sales: customer 360, lead scoring, churn and upsell (synthetic data)'")
+cat = dbutils.widgets.get("catalog").strip() or "workspace"
+sch = dbutils.widgets.get("schema").strip() or "v2v_sales"
 spark.sql(f"USE `{cat}`.`{sch}`")
 spark.sql("CREATE VOLUME IF NOT EXISTS crm_export COMMENT 'Salesforce export (CSV): accounts, contacts, leads, engagement, opportunities'")
 

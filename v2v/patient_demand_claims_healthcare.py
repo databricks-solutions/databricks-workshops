@@ -48,7 +48,7 @@
 # MAGIC
 # MAGIC | Widget | Meaning | Default |
 # MAGIC |---|---|---|
-# MAGIC | `catalog` / `schema` | Where tables are created in **Unity Catalog** (schema is created if missing) | your current catalog / `hls_ai_functions_demo` |
+# MAGIC | `catalog` / `schema` | Where tables are created in **Unity Catalog** (the deployed bundle creates the schema) | `workspace` / `v2v_hls` |
 # MAGIC | `forecast_days` | Forecast horizon in days | `28` |
 # MAGIC | `anomaly_threshold` | 0–1. Lower = more sensitive anomaly flagging | `0.95` |
 # MAGIC | `site` | Filter for the display cells | `All` |
@@ -73,8 +73,8 @@ GENIE_QUESTIONS = [
     "Which site-shift-days were flagged as anomalies in the last 60 days?",
     "What is the total premium-pay exposure from understaffed shifts by site?",
 ]
-dbutils.widgets.text("catalog", "", "1. Catalog (blank = current)")
-dbutils.widgets.text("schema", "hls_ai_functions_demo", "2. Schema")
+dbutils.widgets.text("catalog", "workspace", "1. Catalog")
+dbutils.widgets.text("schema", "v2v_hls", "2. Schema")
 dbutils.widgets.dropdown("forecast_days", "28", ["14", "28", "56"], "3. Forecast horizon (days)")
 dbutils.widgets.dropdown("anomaly_threshold", "0.95", ["0.90", "0.95", "0.99"], "4. Anomaly sensitivity (lower = more alerts)")
 dbutils.widgets.dropdown("site", "All", ["All", "Harbor View Medical Center", "Cedar Ridge Community Hospital", "Pine Valley Ambulatory Clinic"], "5. Site filter")
@@ -86,14 +86,11 @@ dbutils.widgets.text("custom_question", "", "7. ...or type your own Genie questi
 # MAGIC %sql
 # MAGIC -- Turn the widgets into session variables (with safe defaults if a widget is left blank).
 # MAGIC -- Changed a widget? Re-run this cell (S.2) and the helpers (S.3), then the cells you want to refresh.
-# MAGIC DECLARE OR REPLACE VARIABLE target_catalog    STRING DEFAULT coalesce(nullif(:catalog, ''), current_catalog());
-# MAGIC DECLARE OR REPLACE VARIABLE target_schema     STRING DEFAULT coalesce(nullif(:schema, ''), 'hls_ai_functions_demo');
+# MAGIC DECLARE OR REPLACE VARIABLE target_catalog    STRING DEFAULT coalesce(nullif(:catalog, ''), 'workspace');
+# MAGIC DECLARE OR REPLACE VARIABLE target_schema     STRING DEFAULT coalesce(nullif(:schema, ''), 'v2v_hls');
 # MAGIC DECLARE OR REPLACE VARIABLE forecast_days     INT    DEFAULT CAST(coalesce(nullif(:forecast_days, ''), '28') AS INT);
 # MAGIC DECLARE OR REPLACE VARIABLE anomaly_threshold DOUBLE DEFAULT CAST(coalesce(nullif(:anomaly_threshold, ''), '0.95') AS DOUBLE);
 # MAGIC DECLARE OR REPLACE VARIABLE site_filter       STRING DEFAULT coalesce(nullif(:site, ''), 'All');
-# MAGIC
-# MAGIC CREATE SCHEMA IF NOT EXISTS IDENTIFIER(target_catalog || '.' || target_schema)
-# MAGIC COMMENT 'HLS AI Functions industry play: patient demand, no-show & staffing forecasting (synthetic data)';
 # MAGIC
 # MAGIC USE IDENTIFIER(target_catalog || '.' || target_schema);
 # MAGIC

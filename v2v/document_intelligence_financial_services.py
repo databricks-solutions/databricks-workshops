@@ -50,7 +50,7 @@
 # MAGIC
 # MAGIC | Widget | Meaning | Default |
 # MAGIC |---|---|---|
-# MAGIC | `catalog` / `schema` | Where tables and volumes are created in **Unity Catalog** (schema is created if missing) | your current catalog / `fins_doc_intel_demo` |
+# MAGIC | `catalog` / `schema` | Where tables and volumes are created in **Unity Catalog** (the deployed bundle creates the schema) | `workspace` / `v2v_fins_doc_intel` |
 # MAGIC | `mode` | `backfill` = **reset** the demo and land an archive of past packets · `keep` = keep everything (to re-run sections after a first backfill) | `backfill` |
 # MAGIC | `backfill_days` / `packets_per_day` | Size of the synthetic archive (business days × packets) and of each day's arrivals. Bigger = more scenarios, but a longer backfill run | `3` × `3` = 9 packets |
 # MAGIC | `amount_tolerance_pct` | Amount differences within this % are treated as a match (section 7) | `1` |
@@ -66,6 +66,14 @@
 
 # COMMAND ----------
 
+# MAGIC %pip install -q --upgrade "databricks-sdk>=0.70"
+
+# COMMAND ----------
+
+dbutils.library.restartPython()
+
+# COMMAND ----------
+
 # Widgets — they appear in the bar at the top of the notebook, or in the left-hand Parameters panel
 GENIE_QUESTIONS = [
     "Which packets are on hold and why?",
@@ -75,8 +83,8 @@ GENIE_QUESTIONS = [
     "Which claims have a repair estimate above the reserve, and by how much?",
     "Which document types and fields produce the most exceptions?",
 ]
-dbutils.widgets.text("catalog", "", "1. Catalog (blank = current)")
-dbutils.widgets.text("schema", "fins_doc_intel_demo", "2. Schema")
+dbutils.widgets.text("catalog", "workspace", "1. Catalog")
+dbutils.widgets.text("schema", "v2v_fins_doc_intel", "2. Schema")
 dbutils.widgets.dropdown("mode", "backfill", ["backfill", "keep"], "3. Mode (backfill = reset + land archive)")
 dbutils.widgets.dropdown("backfill_days", "3", ["3", "5", "10"], "4. Backfill: business days of history")
 dbutils.widgets.dropdown("packets_per_day", "3", ["2", "3", "4", "8"], "5. Packets arriving per day")
@@ -89,13 +97,10 @@ dbutils.widgets.text("custom_question", "", "8. ...or type your own Genie questi
 # MAGIC %sql
 # MAGIC -- Turn the widgets into session variables (with safe defaults if a widget is left blank).
 # MAGIC -- Changed a widget? Re-run this cell (S.2) and the helpers (S.3), then the cells you want to refresh.
-# MAGIC DECLARE OR REPLACE VARIABLE target_catalog       STRING DEFAULT coalesce(nullif(:catalog, ''), current_catalog());
-# MAGIC DECLARE OR REPLACE VARIABLE target_schema        STRING DEFAULT coalesce(nullif(:schema, ''), 'fins_doc_intel_demo');
+# MAGIC DECLARE OR REPLACE VARIABLE target_catalog       STRING DEFAULT coalesce(nullif(:catalog, ''), 'workspace');
+# MAGIC DECLARE OR REPLACE VARIABLE target_schema        STRING DEFAULT coalesce(nullif(:schema, ''), 'v2v_fins_doc_intel');
 # MAGIC DECLARE OR REPLACE VARIABLE run_mode             STRING DEFAULT coalesce(nullif(:mode, ''), 'backfill');
 # MAGIC DECLARE OR REPLACE VARIABLE amount_tolerance_pct DOUBLE DEFAULT CAST(coalesce(nullif(:amount_tolerance_pct, ''), '1') AS DOUBLE);
-# MAGIC
-# MAGIC CREATE SCHEMA IF NOT EXISTS IDENTIFIER(target_catalog || '.' || target_schema)
-# MAGIC COMMENT 'FINS AI Functions industry play: loan, investment & claims document processing (synthetic data)';
 # MAGIC
 # MAGIC USE IDENTIFIER(target_catalog || '.' || target_schema);
 # MAGIC

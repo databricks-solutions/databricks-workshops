@@ -52,7 +52,7 @@
 # MAGIC
 # MAGIC | Widget | Meaning | Default |
 # MAGIC |---|---|---|
-# MAGIC | `catalog` / `schema` | Where tables and the `inbox` volume are created in **Unity Catalog** (created if missing) | your current catalog / `mfg_doc_intel_demo` |
+# MAGIC | `catalog` / `schema` | Where tables and the `inbox` volume are created in **Unity Catalog** (the deployed bundle creates the schema) | `workspace` / `v2v_mfg_doc_intel` |
 # MAGIC | `price_tolerance_pct` | A price more than this % away from contract / PO price is an exception | `2` |
 # MAGIC | `confidence_threshold` | Extracted fields with a confidence score below this go to a human review queue | `0.90` |
 # MAGIC | `question` / `custom_question` | What to ask Genie in step 11.1 | starter questions |
@@ -80,8 +80,8 @@ GENIE_QUESTIONS = [
     "Where were we billed more than we received or more than our PO price?",
     "What did the daily job process today?",
 ]
-dbutils.widgets.text("catalog", "", "1. Catalog (blank = current)")
-dbutils.widgets.text("schema", "mfg_doc_intel_demo", "2. Schema")
+dbutils.widgets.text("catalog", "workspace", "1. Catalog")
+dbutils.widgets.text("schema", "v2v_mfg_doc_intel", "2. Schema")
 dbutils.widgets.dropdown("price_tolerance_pct", "2", ["1", "2", "5"], "3. Price tolerance (%)")
 dbutils.widgets.dropdown("confidence_threshold", "0.90", ["0.80", "0.90", "0.95"], "4. Review if confidence below")
 dbutils.widgets.dropdown("question", GENIE_QUESTIONS[0], GENIE_QUESTIONS, "5. Ask Genie (any time)")
@@ -94,14 +94,11 @@ dbutils.widgets.text("run_label", "notebook", "7. Run label (set by the job)")
 # MAGIC -- ▶ DAILY JOB · every task
 # MAGIC -- Turn the widgets into session variables (with safe defaults if a widget is left blank).
 # MAGIC -- Changed a widget? Re-run this cell (S.2) and the helpers (S.3), then the cells you want to refresh.
-# MAGIC DECLARE OR REPLACE VARIABLE target_catalog       STRING DEFAULT coalesce(nullif(:catalog, ''), current_catalog());
-# MAGIC DECLARE OR REPLACE VARIABLE target_schema        STRING DEFAULT coalesce(nullif(:schema, ''), 'mfg_doc_intel_demo');
+# MAGIC DECLARE OR REPLACE VARIABLE target_catalog       STRING DEFAULT coalesce(nullif(:catalog, ''), 'workspace');
+# MAGIC DECLARE OR REPLACE VARIABLE target_schema        STRING DEFAULT coalesce(nullif(:schema, ''), 'v2v_mfg_doc_intel');
 # MAGIC DECLARE OR REPLACE VARIABLE price_tolerance_pct  DOUBLE DEFAULT CAST(coalesce(nullif(:price_tolerance_pct, ''), '2') AS DOUBLE);
 # MAGIC DECLARE OR REPLACE VARIABLE confidence_threshold DOUBLE DEFAULT CAST(coalesce(nullif(:confidence_threshold, ''), '0.90') AS DOUBLE);
 # MAGIC DECLARE OR REPLACE VARIABLE run_label            STRING DEFAULT coalesce(nullif(:run_label, ''), 'notebook');
-# MAGIC
-# MAGIC CREATE SCHEMA IF NOT EXISTS IDENTIFIER(target_catalog || '.' || target_schema)
-# MAGIC COMMENT 'MFG AI Functions industry play: order, invoice, product-sheet and QA / engineering document extraction (synthetic data)';
 # MAGIC
 # MAGIC USE IDENTIFIER(target_catalog || '.' || target_schema);
 # MAGIC

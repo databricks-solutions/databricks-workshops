@@ -44,12 +44,12 @@
 # MAGIC |---|---|
 # MAGIC | **S.0** | Installs the Python libraries for the MLflow steps (MLflow 3, Feature Engineering client, scikit-learn, Faker) in one go and restarts Python |
 # MAGIC | **S.1** | Creates the widgets |
-# MAGIC | **S.2** | Creates / selects the catalog, the `finance` schema and the `contracts` volume, and turns the widget values into SQL session variables |
+# MAGIC | **S.2** | Selects the catalog and the `v2v_finance` schema (the bundle creates the schema), creates the `contracts` volume, and turns the widget values into SQL session variables |
 # MAGIC | **S.3** | Loads the Python helper functions used later (Unity Catalog links, SQL warehouse runner, Genie, MLflow, dashboard) |
 # MAGIC
 # MAGIC | Widget | Meaning | Default |
 # MAGIC |---|---|---|
-# MAGIC | `catalog` / `schema` | Where tables are created in **Unity Catalog**. The catalog is shared with the *Sales* notebook (schema `sales`); both create it with `IF NOT EXISTS`, so either can run first. If you can't create catalogs, the current catalog is used | `demo_cfo_sales` / `finance` |
+# MAGIC | `catalog` / `schema` | Where tables are created in **Unity Catalog**. The deployed bundle creates the schema in the `workspace` catalog. Change both widgets only to use a schema that you created | `workspace` / `v2v_finance` |
 # MAGIC | `anomaly_threshold` | 0–1. Lower = more sensitive anomaly flagging | `0.95` |
 # MAGIC | `discount_band_pct` | Reps may bill up to this % below the signed price without deal-desk approval; more than that is a rule hit | `7` |
 # MAGIC | `dso_shift_days` | What-if for the 13-week cash forecast: collect every receipt this many days earlier (negative) or later | `-1` |
@@ -86,8 +86,8 @@ GENIE_QUESTIONS = [
     "Which customers have the biggest billing gaps?",
     "Which contracts don't match what we're billing?",
 ]
-dbutils.widgets.text("catalog", "demo_cfo_sales", "1. Catalog")
-dbutils.widgets.text("schema", "finance", "2. Schema")
+dbutils.widgets.text("catalog", "workspace", "1. Catalog")
+dbutils.widgets.text("schema", "v2v_finance", "2. Schema")
 dbutils.widgets.dropdown("anomaly_threshold", "0.95", ["0.90", "0.95", "0.99"], "3. Anomaly sensitivity (lower = more alerts)")
 dbutils.widgets.dropdown("discount_band_pct", "7", ["3", "5", "7", "10"], "4. Allowed discount band (%)")
 dbutils.widgets.dropdown("dso_shift_days", "-1", ["-5", "-3", "-1", "0", "1", "3", "5", "10"], "5. What-if: collect N days earlier (-) / later (+)")
@@ -100,15 +100,8 @@ dbutils.widgets.text("custom_question", "", "8. ...or type your own Genie questi
 # COMMAND ----------
 
 # Changed a widget? Re-run this cell (S.2) and the helpers (S.3), then the cells you want to refresh.
-cat = dbutils.widgets.get("catalog").strip() or "demo_cfo_sales"
-sch = dbutils.widgets.get("schema").strip() or "finance"
-try:
-    spark.sql(f"CREATE CATALOG IF NOT EXISTS `{cat}` COMMENT 'Office of the CFO & Sales AI Functions demos (synthetic data)'")
-except Exception as e:
-    fallback = spark.sql("SELECT current_catalog()").first()[0]
-    print(f"⚠️ You don't have permission to create catalog '{cat}' — using the current catalog '{fallback}' instead.")
-    cat = fallback
-spark.sql(f"CREATE SCHEMA IF NOT EXISTS `{cat}`.`{sch}` COMMENT 'Office of the CFO: FP&A, cash and revenue assurance (synthetic data)'")
+cat = dbutils.widgets.get("catalog").strip() or "workspace"
+sch = dbutils.widgets.get("schema").strip() or "v2v_finance"
 spark.sql(f"USE `{cat}`.`{sch}`")
 spark.sql("CREATE VOLUME IF NOT EXISTS contracts COMMENT 'Signed customer order forms (PDF), one per contract'")
 
