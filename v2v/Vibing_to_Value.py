@@ -9,7 +9,6 @@
 # MAGIC <div class="eb">Hands-on build day</div>
 # MAGIC <h1>Vibing to Value</h1>
 # MAGIC <p class="lead" style="font-size:22px;margin-top:14px;color:#fff;margin-bottom:0!important">From Idea to Working POC: Build on Your Own Data</p>
-# MAGIC <div style="margin-top:22px"><span class="pill">11/17/26</span><span class="pill">Databricks Office</span><span class="pill">Seattle</span></div>
 # MAGIC <p class="lead" style="margin-top:26px!important;font-size:16px">This notebook is your guide for the day. It contains the session slides and the build prompts for three tracks: Retail, Field Service, and Helpdesk.</p>
 # MAGIC </div>
 # MAGIC </div>
