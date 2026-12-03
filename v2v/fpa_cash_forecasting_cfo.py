@@ -66,14 +66,17 @@
 
 # COMMAND ----------
 
+# DBTITLE 1,S.0 Install the libraries for the MLflow steps
 # MAGIC %pip install -q --upgrade databricks-feature-engineering "mlflow[databricks]>=3.9" "scikit-learn>=1.5" shap matplotlib faker "databricks-sdk>=0.70"
 
 # COMMAND ----------
 
+# DBTITLE 1,S.0b Restart Python so the new libraries load
 dbutils.library.restartPython()
 
 # COMMAND ----------
 
+# DBTITLE 1,S.1 Create the widgets (parameters)
 # Widgets — they appear in the bar at the top of the notebook, or in the left-hand Parameters panel
 GENIE_QUESTIONS = [
     "Why did opex miss plan last quarter?",
@@ -99,6 +102,7 @@ dbutils.widgets.text("custom_question", "", "8. ...or type your own Genie questi
 
 # COMMAND ----------
 
+# DBTITLE 1,S.2 Create the catalog, schema & contracts volume → session variables
 # Changed a widget? Re-run this cell (S.2) and the helpers (S.3), then the cells you want to refresh.
 cat = dbutils.widgets.get("catalog").strip() or "workspace"
 sch = dbutils.widgets.get("schema").strip() or "v2v_finance"
@@ -141,6 +145,7 @@ display(spark.sql("""SELECT current_catalog() AS catalog, current_schema() AS sc
 
 # COMMAND ----------
 
+# DBTITLE 1,S.3 Helper functions — Unity Catalog links, SQL warehouse runner, Genie, MLflow, dashboard
 import json, time, uuid, html, re
 import mlflow
 import pandas as pd
@@ -584,6 +589,7 @@ displayHTML(button(f"Open {CATALOG}.{SCHEMA} in Unity Catalog", uc_url(CATALOG, 
 
 # COMMAND ----------
 
+# DBTITLE 1,0.1 Generate 36 months of ledger, plan, headcount, billing, bank and AP data
 # Start fresh: delete this notebook's job (so the backfill re-reads every contract) and empty the contracts volume
 for j in _api("GET", "/api/2.2/jobs/list", query={"name": JOB_NAME}).get("jobs", []):
     _api("POST", "/api/2.2/jobs/delete", body={"job_id": j["job_id"]})
@@ -960,6 +966,7 @@ print("✓ 13 tables written to", f"{CATALOG}.{SCHEMA}")
 
 # COMMAND ----------
 
+# DBTITLE 1,0.2 Write 200 signed contract PDFs to the contracts volume
 class PDFDoc:
     """Tiny dependency-free PDF writer (text, lines, boxes) for realistic-looking business documents."""
     W, H = 612, 792
@@ -1140,6 +1147,7 @@ displayHTML(f'<div style="{FONT};font-size:14px">✓ {n} contract PDFs in <b>{CO
 
 # COMMAND ----------
 
+# DBTITLE 1,0.3 ai_gen writes the AP memos
 # MAGIC %sql
 # MAGIC -- One memo per vendor, cost center and quarter, written by ai_gen from the actual spend change, then stamped on every bill
 # MAGIC CREATE OR REPLACE TABLE ap_memo_lookup AS
@@ -1173,6 +1181,7 @@ displayHTML(f'<div style="{FONT};font-size:14px">✓ {n} contract PDFs in <b>{CO
 
 # COMMAND ----------
 
+# DBTITLE 1,0.4 Check row counts
 # MAGIC %sql
 # MAGIC SELECT 'gl_actuals' AS table_name, count(*) AS row_count FROM gl_actuals UNION ALL
 # MAGIC SELECT 'budget_plan', count(*) FROM budget_plan UNION ALL
@@ -1188,6 +1197,7 @@ displayHTML(f'<div style="{FONT};font-size:14px">✓ {n} contract PDFs in <b>{CO
 
 # COMMAND ----------
 
+# DBTITLE 1,0.5 The answer key — what the AI should find
 # MAGIC %sql
 # MAGIC -- ground_truth records every planted problem. You'll see each one surface in sections 1-3, and MLflow scores against it.
 # MAGIC SELECT use_case, anomaly_type, count(*) AS planted_cases, any_value(detail) AS example
@@ -1204,6 +1214,7 @@ displayHTML(f'<div style="{FONT};font-size:14px">✓ {n} contract PDFs in <b>{CO
 
 # COMMAND ----------
 
+# DBTITLE 1,0.6 Add table and column comments
 COLUMN_COMMENTS = {
     ("gl_actuals", "period"): "Month-end date of the accounting period", ("gl_actuals", "amount"): "Actual amount in USD (revenue and expense both positive)",
     ("gl_actuals", "cost_center"): "Cost center; 'Revenue' holds the revenue accounts", ("gl_actuals", "vendor_id"): "Vendor for non-payroll spend; NULL for payroll and revenue",
@@ -1234,6 +1245,7 @@ print("✓ Comments applied to", len([t for t in TABLE_INFO if t in existing_tab
 
 # COMMAND ----------
 
+# DBTITLE 1,0.7 Source tables & contracts volume in Unity Catalog
 show_uc_cards(roles={"Bronze · source", "Answer key"}, volume="contracts")
 
 # COMMAND ----------
@@ -1252,6 +1264,7 @@ show_uc_cards(roles={"Bronze · source", "Answer key"}, volume="contracts")
 
 # COMMAND ----------
 
+# DBTITLE 1,0.8 Create the contract-reading job and start the backfill (no waiting)
 CONTRACT_SCHEMA = {
     "contract_number": {"type": "string", "description": "Order form / schedule / reference number, format CTR-#####"},
     "customer_name": {"type": "string", "description": "The customer company's name only (not Halcyon, and without the industry or segment line printed under it)"},
@@ -1302,6 +1315,7 @@ displayHTML(f"""<div style="{FONT};font-size:14px">Backfill started in the backg
 
 # COMMAND ----------
 
+# DBTITLE 1,0.10 Create (or reuse) the Genie agent
 GENIE_TITLE = f"Office of the CFO Genie ({SCHEMA})"
 GENIE_INSTRUCTIONS = f"""This agent answers FP&A, cash and revenue-assurance questions for Halcyon Group's Office of the CFO.
 - "Last quarter" is the last full calendar quarter; periods are month-end dates. Opex = line_type 'Opex' in {fq('actuals_vs_plan')}; over budget = variance > 0 for opex.
@@ -1338,6 +1352,7 @@ displayHTML(button("Open the Genie agent", GENIE_URL) + button(f"Open {CATALOG}.
 
 # COMMAND ----------
 
+# DBTITLE 1,0.11 💬 Ask Genie
 ask("Which 5 customers had the highest invoiced revenue over the last 12 months, and what are their payment terms?")
 
 # COMMAND ----------
@@ -1350,7 +1365,9 @@ ask("Which 5 customers had the highest invoiced revenue over the last 12 months,
 
 # MAGIC %md
 # MAGIC ### 0.12 Bring your own data
-# MAGIC Every downstream cell reads only these tables and the `contracts` volume. To run on real data, skip steps 0.1–0.5, land your contracts in the volume and point the names at your own tables with views. Minimum columns:
+# MAGIC Every downstream cell reads only these tables and the `contracts` volume, except two answer-key checks that score against the synthetic `ground_truth` table: step 3.10 (skip it) and the deep-discount evaluation in step 3.6, which compares flagged contracts with the planted deep discounts (change its `DEEP = ...` line to `DEEP = set()`, or load your own known exceptions into a `ground_truth` table as described below). To run on real data, skip steps 0.1–0.5, land your contracts in the volume and point the names at your own tables with views. Minimum columns:
+# MAGIC
+# MAGIC > **Where do the views go?** Create them in the schema set by the **`catalog` / `schema`** widgets (step S.2): every cell reads and writes there by table name. Then run the notebook **one section at a time from section 1**. **Run all** would re-run the generator steps in section 0 and replace your views with synthetic tables.
 # MAGIC
 # MAGIC | Table | Required columns | Typical source |
 # MAGIC |---|---|---|
@@ -1360,6 +1377,7 @@ ask("Which 5 customers had the highest invoiced revenue over the last 12 months,
 # MAGIC | `ap_bills`, `bank_transactions` | `bill_id, vendor_id, due_date, paid_date, amount, memo` / `date, account, amount, counterparty, type, memo` | ERP AP; bank feeds (BAI2 / camt.053 via your TMS) |
 # MAGIC | `contracts`, `usage`, `price_list` | `contract_id, customer_id, sku, contracted_price, min_commit, start_date, end_date` / `customer_id, sku, date, quantity` / `sku, list_price` | CPQ / CLM (Salesforce CPQ, Ironclad), product telemetry |
 # MAGIC | `contracts` volume | One signed PDF per contract, named `<contract_id>.pdf` (scans and Word files work too) | CLM export, DocuSign / SharePoint sync |
+# MAGIC | `ground_truth` *(optional, only for step 3.10 and the deep-discount evaluation in step 3.6)* | `use_case, anomaly_type, entity_type, entity_id, field, true_value, recorded_value, detail`. `anomaly_type = 'contract_terms'`: one row per contract and `field` (`customer_name, sku, contracted_price, min_commit, start_date, end_date, true_up_terms`) with the `true_value` from the signed contract. `use_case = 'Revenue assurance'`: known leakage cases, with `anomaly_type` one of `underbilled_invoice, missed_true_up, price_slip, pdf_table_mismatch, expired_in_use, deep_discount`, `entity_type` = `contract` or `invoice` and `entity_id` = its ID | Contract ops' abstraction of a sample of contracts, revenue-assurance or audit findings already recovered |
 # MAGIC
 # MAGIC ```sql
 # MAGIC -- Example: point the notebook at your ERP's AR invoices
@@ -1367,6 +1385,19 @@ ask("Which 5 customers had the highest invoiced revenue over the last 12 months,
 # MAGIC SELECT doc_number AS invoice_id, bill_to_id AS customer_id, CAST(doc_date AS DATE) AS invoice_date, CAST(due_date AS DATE) AS due_date,
 # MAGIC        CAST(cleared_date AS DATE) AS paid_date, amount_usd AS amount, item_sku AS sku, quantity AS billed_qty, unit_price AS billed_price
 # MAGIC FROM my_catalog.erp.ar_open_and_cleared_items;
+# MAGIC ```
+# MAGIC
+# MAGIC **Your own answer key (optional).** Step 3.10 and the deep-discount evaluation in step 3.6 read a table named `ground_truth`. Create it as a view over what you already know, with the columns and codes in the last row above. Use the same contract and invoice IDs as your other views:
+# MAGIC
+# MAGIC ```sql
+# MAGIC -- Example: contract terms your contract-ops team already abstracted, plus leakage your audit team recovered
+# MAGIC CREATE OR REPLACE VIEW ground_truth AS
+# MAGIC SELECT 'Contract extraction' AS use_case, 'contract_terms' AS anomaly_type, 'contract' AS entity_type, contract_id AS entity_id,
+# MAGIC        field, CAST(value AS STRING) AS true_value, CAST(NULL AS STRING) AS recorded_value, 'abstracted by contract ops' AS detail
+# MAGIC FROM my_catalog.clm.abstracted_terms
+# MAGIC UNION ALL
+# MAGIC SELECT 'Revenue assurance', finding_code, 'contract', contract_id, NULL, NULL, NULL, finding_note   -- finding_code mapped to the codes above
+# MAGIC FROM my_catalog.audit.recovered_leakage;
 # MAGIC ```
 
 # COMMAND ----------
@@ -1389,6 +1420,7 @@ ask("Which 5 customers had the highest invoiced revenue over the last 12 months,
 
 # COMMAND ----------
 
+# DBTITLE 1,1.1 Build the gold actuals_vs_plan table
 # MAGIC %sql
 # MAGIC -- Actuals vs plan with variance, by month, cost center and account
 # MAGIC CREATE OR REPLACE TABLE actuals_vs_plan AS
@@ -1428,6 +1460,7 @@ ask("Which 5 customers had the highest invoiced revenue over the last 12 months,
 
 # COMMAND ----------
 
+# DBTITLE 1,1.2 Opex vs plan by month
 # MAGIC %sql
 # MAGIC -- Opex vs plan by month — chart this as a line: x = period, y = usd, color = series
 # MAGIC SELECT period, 'actual' AS series, round(sum(actual_amount)) AS usd FROM actuals_vs_plan WHERE line_type = 'Opex' AND period >= add_months(lme, -17) GROUP BY ALL
@@ -1454,6 +1487,7 @@ ask("Which 5 customers had the highest invoiced revenue over the last 12 months,
 
 # COMMAND ----------
 
+# DBTITLE 1,1.3 ai_top_drivers — actuals vs plan, then last quarter vs the quarter before (SQL warehouse)
 # ai_top_drivers runs on Databricks SQL — this cell sends the SQL below, exactly as written, to your SQL warehouse.
 run_on_sql_warehouse(r"""
 -- 1) Where did we miss plan? Last quarter's actuals (is_test = true) stacked on last quarter's plan (is_test = false)
@@ -1499,6 +1533,7 @@ FROM variance_drivers_vs_prior_quarter;
 
 # COMMAND ----------
 
+# DBTITLE 1,1.3b The top drivers of each comparison
 # MAGIC %sql
 # MAGIC -- The top drivers of each comparison (vendor names added for readability)
 # MAGIC SELECT d.comparison, d.contributor, coalesce(v.vendor_name, '') AS vendor, d.control_usd, d.test_usd, d.change_usd, d.change_pct
@@ -1518,6 +1553,7 @@ FROM variance_drivers_vs_prior_quarter;
 
 # COMMAND ----------
 
+# DBTITLE 1,1.4 Run ai_detect_anomalies on the SQL warehouse
 # ai_detect_anomalies runs on Databricks SQL — this cell sends the SQL below, exactly as written, to your SQL warehouse.
 run_on_sql_warehouse(r"""
 BEGIN
@@ -1550,6 +1586,7 @@ END;
 
 # COMMAND ----------
 
+# DBTITLE 1,1.5 Months flagged as anomalies
 # MAGIC %sql
 # MAGIC -- The hiring spike (Customer Success) and the vendor overspend (IT) should both start in the first month of last quarter
 # MAGIC SELECT period, cost_center, round(opex) AS opex_usd, round(expected) AS expected_usd,
@@ -1579,6 +1616,7 @@ END;
 
 # COMMAND ----------
 
+# DBTITLE 1,1.6 Run ai_forecast on the SQL warehouse
 # ai_forecast runs on Databricks SQL — this cell sends the SQL below, exactly as written, to your SQL warehouse.
 FORECAST_SQL = r"""
 BEGIN
@@ -1631,6 +1669,7 @@ run_on_sql_warehouse(FORECAST_SQL.replace("{target}", "forecast_next_qtr"), cuto
 
 # COMMAND ----------
 
+# DBTITLE 1,1.7 Next quarter — revenue and opex vs plan
 # MAGIC %sql
 # MAGIC -- Next quarter's forecast with its 90% interval, against the plan
 # MAGIC WITH f AS (
@@ -1668,6 +1707,7 @@ run_on_sql_warehouse(FORECAST_SQL.replace("{target}", "forecast_next_qtr"), cuto
 
 # COMMAND ----------
 
+# DBTITLE 1,1.8 ai_query writes the variance commentary
 # MAGIC %sql
 # MAGIC CREATE OR REPLACE TABLE variance_commentary AS
 # MAGIC WITH over AS (
@@ -1715,6 +1755,7 @@ run_on_sql_warehouse(FORECAST_SQL.replace("{target}", "forecast_next_qtr"), cuto
 
 # COMMAND ----------
 
+# DBTITLE 1,1.9 Backtest — the same ai_forecast with history cut 3 months early
 # The forecast SQL from step 1.6, with the cutoff moved back 3 months, sent to your SQL warehouse
 run_on_sql_warehouse(FORECAST_SQL.replace("{target}", "forecast_backtest"), cutoff=("DATE", "last_day(add_months(current_date(), -4))"))
 display(spark.sql("""
@@ -1726,6 +1767,7 @@ ORDER BY cost_center, account, period LIMIT 30"""))
 
 # COMMAND ----------
 
+# DBTITLE 1,1.10 MLflow — log MAPE and interval coverage per cost center (+ a seasonal-naive challenger)
 import mlflow, pandas as pd
 bt = spark.sql("""
 WITH a AS (SELECT period, cost_center, account, sum(amount) AS actual FROM gl_actuals GROUP BY ALL),
@@ -1767,10 +1809,12 @@ display(by_cc.sort_values("mape_pct", ascending=False))
 
 # COMMAND ----------
 
+# DBTITLE 1,1.11 💬 Ask Genie
 ask("Why did opex miss plan last quarter?", before=("Section 1 (actuals vs plan, drivers and commentary)", 89))
 
 # COMMAND ----------
 
+# DBTITLE 1,1.12 💬 Ask Genie
 ask("What's the revenue forecast for next quarter, and how does it compare with plan?")
 
 # COMMAND ----------
@@ -1796,6 +1840,7 @@ ask("What's the revenue forecast for next quarter, and how does it compare with 
 
 # COMMAND ----------
 
+# DBTITLE 1,2.1 Working capital — DSO, DPO and AR aging
 # MAGIC %sql
 # MAGIC CREATE OR REPLACE TABLE working_capital AS
 # MAGIC WITH ar AS (SELECT sum(CASE WHEN paid_date IS NULL THEN amount END) AS open_ar,
@@ -1830,6 +1875,7 @@ ask("What's the revenue forecast for next quarter, and how does it compare with 
 
 # COMMAND ----------
 
+# DBTITLE 1,2.2 Features (no leakage) + ai_predict_value
 # MAGIC %sql
 # MAGIC -- Silver: one row per invoice — actual, open or scheduled — with features known at invoice time
 # MAGIC CREATE OR REPLACE TABLE invoice_payment_features AS
@@ -1878,6 +1924,7 @@ ask("What's the revenue forecast for next quarter, and how does it compare with 
 
 # COMMAND ----------
 
+# DBTITLE 1,2.3 Expected receipts — every open and scheduled invoice with its expected pay date
 # MAGIC %sql
 # MAGIC CREATE OR REPLACE TABLE expected_receipts AS
 # MAGIC SELECT p.invoice_id, p.kind, p.customer_id, p.customer_name, f.segment, p.invoice_date, p.due_date, p.amount,
@@ -1898,6 +1945,7 @@ ask("What's the revenue forecast for next quarter, and how does it compare with 
 
 # COMMAND ----------
 
+# DBTITLE 1,2.4 Run ai_detect_anomalies on the SQL warehouse
 run_on_sql_warehouse(r"""
 BEGIN
   DECLARE EXIT HANDLER FOR SQLEXCEPTION
@@ -1954,6 +2002,7 @@ ORDER BY days_to_pay_last_3m - days_to_pay_a_year_ago DESC"""))
 
 # COMMAND ----------
 
+# DBTITLE 1,2.5a Top-down: ai_forecast on weekly net cash flow (SQL warehouse)
 run_on_sql_warehouse(r"""
 BEGIN
   DECLARE EXIT HANDLER FOR SQLEXCEPTION
@@ -1991,6 +2040,7 @@ END;
 
 # COMMAND ----------
 
+# DBTITLE 1,2.5b Build cash_forecast_13wk — bottom-up vs top-down
 # MAGIC %sql
 # MAGIC CREATE OR REPLACE TABLE cash_forecast_13wk AS
 # MAGIC WITH weeks AS (
@@ -2029,6 +2079,7 @@ END;
 
 # COMMAND ----------
 
+# DBTITLE 1,2.5c 13-week cash — chart
 # MAGIC %sql
 # MAGIC -- 13-week cash — chart this as a line: x = week_end, y = balance_usd, color = method
 # MAGIC SELECT week_end, 'bottom-up' AS method, bottom_up_balance AS balance_usd FROM cash_forecast_13wk
@@ -2054,6 +2105,7 @@ END;
 
 # COMMAND ----------
 
+# DBTITLE 1,2.6 Create the cash_what_if SQL table function and call it with the widget value
 spark.sql(f"""
 CREATE OR REPLACE FUNCTION {fq('cash_what_if')}(dso_shift_days INT COMMENT 'Days to shift every expected receipt: negative = collect earlier (DSO improves), positive = later')
 RETURNS TABLE (week_number INT, week_end DATE, inflows DOUBLE, outflows DOUBLE, projected_balance DOUBLE, baseline_balance DOUBLE, change_vs_baseline DOUBLE)
@@ -2085,6 +2137,7 @@ display(spark.sql("SELECT dso_shift_days AS what_if_dso_shift_days, * FROM cash_
 
 # COMMAND ----------
 
+# DBTITLE 1,2.7 ai_gen drafts collections emails for the top 10 late payers
 # MAGIC %sql
 # MAGIC CREATE OR REPLACE TABLE collections_outreach AS
 # MAGIC WITH flagged AS (
@@ -2117,6 +2170,7 @@ display(spark.sql("SELECT dso_shift_days AS what_if_dso_shift_days, * FROM cash_
 
 # COMMAND ----------
 
+# DBTITLE 1,2.8 MLflow — pay-date accuracy (MAE in days) on the 20% hold-out
 import mlflow
 ho = spark.sql("""SELECT p.invoice_id, p.customer_id, p.actual_days_to_pay, p.days_to_pay_prediction,
                          f.payment_terms_days AS naive_prediction
@@ -2144,10 +2198,12 @@ print(f"MAE {ho.err.mean():.1f} days on {len(ho)} hold-out invoices ({100 * (ho.
 
 # COMMAND ----------
 
+# DBTITLE 1,2.9 💬 Ask Genie
 ask("What's our projected cash in week 8, bottom-up and top-down?")
 
 # COMMAND ----------
 
+# DBTITLE 1,2.10 💬 Ask Genie
 ask("What happens to cash if DSO improves by 1 day?", before=("Steps 2.5b and 2.6 (13-week roll-up and what-if)", 55))
 
 # COMMAND ----------
@@ -2184,12 +2240,14 @@ ask("What happens to cash if DSO improves by 1 day?", before=("Steps 2.5b and 2.
 
 # COMMAND ----------
 
+# DBTITLE 1,3.1 The two AI Function tasks — and wait for the backfill
 show_task(parse_task, "Document Parsing", "Parses every new or changed PDF in the contracts volume — layout-aware text and tables.")
 show_task(extract_task, "Information Extraction", f"Extracts {', '.join(CONTRACT_SCHEMA)} from each parsed contract, with a confidence score per field.")
 backfill = wait_for_run(BACKFILL["run_id"], "one-time backfill")
 
 # COMMAND ----------
 
+# DBTITLE 1,3.2 Flatten the extracted terms (silver contract_terms)
 # MAGIC %sql
 # MAGIC -- ai_extract returns {value, confidence_score} per field. One clean row per contract:
 # MAGIC CREATE OR REPLACE TABLE contract_terms AS
@@ -2226,6 +2284,7 @@ backfill = wait_for_run(BACKFILL["run_id"], "one-time backfill")
 
 # COMMAND ----------
 
+# DBTITLE 1,3.3 Build the gold contract_to_cash table with rule flags
 # MAGIC %sql
 # MAGIC CREATE OR REPLACE TABLE contract_to_cash AS
 # MAGIC WITH u AS (SELECT customer_id, sku, last_day(date) AS period, sum(quantity) AS used_qty FROM usage GROUP BY ALL),
@@ -2264,6 +2323,7 @@ backfill = wait_for_run(BACKFILL["run_id"], "one-time backfill")
 
 # COMMAND ----------
 
+# DBTITLE 1,3.4 Rule checks — what the rules caught
 # MAGIC %sql
 # MAGIC SELECT 'Usage billed below the quantity used' AS rule, count_if(usage_underbilled) AS invoices, count(DISTINCT CASE WHEN usage_underbilled THEN contract_id END) AS contracts,
 # MAGIC        round(sum(CASE WHEN usage_underbilled THEN leakage_usd END)) AS leakage_usd FROM contract_to_cash
@@ -2307,6 +2367,7 @@ backfill = wait_for_run(BACKFILL["run_id"], "one-time backfill")
 
 # COMMAND ----------
 
+# DBTITLE 1,3.5 Features for the Isolation Forest — a governed feature table (primary key invoice_id)
 from databricks.feature_engineering import FeatureEngineeringClient
 fe = FeatureEngineeringClient()
 features_df = spark.sql("""
@@ -2327,6 +2388,10 @@ display(spark.sql(f"SELECT count(*) AS invoices_that_passed_every_rule, round(av
 
 # COMMAND ----------
 
+# DBTITLE 1,3.6 Train (autolog), register, alias @champion and score — Isolation Forest
+# Answer key: only the deep-discount evaluation in this cell reads ground_truth (anomaly_type 'deep_discount'). Training, registering
+# and scoring don't. Bring your own data? Create a ground_truth view (step 0.12), or change the DEEP = ... line to DEEP = set()
+# (the two deep-discount metrics then log 0; everything else runs as is).
 import mlflow, numpy as np, pandas as pd
 import matplotlib.pyplot as plt
 from mlflow.models import infer_signature
@@ -2400,6 +2465,7 @@ display(spark.sql("""SELECT customer_name, contract_id, count(*) AS outlier_invo
 
 # COMMAND ----------
 
+# DBTITLE 1,3.7 Run ai_detect_anomalies on the monthly billed-to-contract price ratio (SQL warehouse)
 run_on_sql_warehouse(r"""
 BEGIN
   DECLARE EXIT HANDLER FOR SQLEXCEPTION
@@ -2449,6 +2515,7 @@ display(spark.sql("""SELECT c.name AS customer, a.period, round(a.price_ratio, 4
 
 # COMMAND ----------
 
+# DBTITLE 1,3.8 Build leakage_exceptions — ai_decide verdict + ai_summarize case note
 # MAGIC %sql
 # MAGIC CREATE OR REPLACE TABLE leakage_exceptions AS
 # MAGIC WITH rules AS (
@@ -2518,6 +2585,7 @@ display(spark.sql("""SELECT c.name AS customer, a.period, round(a.price_ratio, 4
 
 # COMMAND ----------
 
+# DBTITLE 1,3.9 Leakage $ at risk by customer
 # MAGIC %sql
 # MAGIC -- Leakage $ at risk by customer (billing errors only) — chart this as a bar: x = customer, y = amount_at_risk_usd, color = exception_type
 # MAGIC SELECT customer_name AS customer, exception_type, round(sum(amount_at_risk_usd)) AS amount_at_risk_usd
@@ -2539,6 +2607,7 @@ display(spark.sql("""SELECT c.name AS customer, a.period, round(a.price_ratio, 4
 
 # COMMAND ----------
 
+# DBTITLE 1,3.9b The worklist — case notes
 # MAGIC %sql
 # MAGIC SELECT customer_name, contract_id, exception_type, found_by, round(amount_at_risk_usd) AS amount_at_risk_usd, verdict,
 # MAGIC        round(verdict_confidence, 2) AS confidence, case_note
@@ -2555,6 +2624,9 @@ display(spark.sql("""SELECT c.name AS customer, a.period, round(a.price_ratio, 4
 
 # COMMAND ----------
 
+# DBTITLE 1,3.10 MLflow — ai_extract field accuracy (mlflow.genai.evaluate) + precision / recall
+# Answer key: reads ground_truth (anomaly_type 'contract_terms' for field accuracy; use_case 'Revenue assurance' for the exception list).
+# Bring your own data? Create a ground_truth view over the outcomes you know (step 0.12), or skip this cell.
 import mlflow, math, pandas as pd
 from mlflow.genai.scorers import scorer
 FIELDS = ["customer_name", "sku", "contracted_price", "min_commit", "start_date", "end_date", "true_up_terms"]
@@ -2627,6 +2699,7 @@ print(f"Contract-level precision {100 * precision:.0f}% · recall {100 * recall:
 
 # COMMAND ----------
 
+# DBTITLE 1,3.11 Today's contracts arrive — run the daily job
 import datetime as dt
 before = spark.table("contract_terms_extracted").count()
 new_terms = []
@@ -2654,6 +2727,7 @@ displayHTML(f'<div style="{FONT};font-size:14px">Contracts extracted: <b>{before
 
 # COMMAND ----------
 
+# DBTITLE 1,3.12 Check today's contracts against the billing system
 # MAGIC %sql
 # MAGIC -- Same flatten as step 3.2 for today's contracts, compared with what was keyed into billing
 # MAGIC SELECT k.contract_id, cu.name AS customer, k.sku, k.contracted_price AS keyed_price,
@@ -2676,10 +2750,12 @@ displayHTML(f'<div style="{FONT};font-size:14px">Contracts extracted: <b>{before
 
 # COMMAND ----------
 
+# DBTITLE 1,3.13 💬 Ask Genie
 ask("How much revenue leakage did we find, and how much more sits in discounts beyond policy?", before=("Section 3 (contract-to-cash rules and triage)", 110))
 
 # COMMAND ----------
 
+# DBTITLE 1,3.14 💬 Ask Genie
 ask("Which contracts don't match what we're billing?")
 
 # COMMAND ----------
@@ -2705,6 +2781,7 @@ ask("Which contracts don't match what we're billing?")
 
 # COMMAND ----------
 
+# DBTITLE 1,4.1 💬 Ask Genie
 ask("Which customers have the biggest billing gaps, and what should we do about each?")
 
 # COMMAND ----------
@@ -2718,6 +2795,7 @@ ask("Which customers have the biggest billing gaps, and what should we do about 
 
 # COMMAND ----------
 
+# DBTITLE 1,4.2 Build the one-page CFO dashboard
 DATASETS = {
     "variance": f"""SELECT cost_center, round(sum(variance)) AS variance_usd, round((sum(actual_amount) / sum(plan_amount) - 1) * 100, 1) AS variance_pct
                     FROM {fq('actuals_vs_plan')} WHERE line_type = 'Opex'
@@ -2762,11 +2840,13 @@ displayHTML(button("Open the CFO dashboard", DASHBOARD_URL) + button("Open the G
 
 # COMMAND ----------
 
+# DBTITLE 1,4.3 Everything you built, in Unity Catalog
 show_uc_cards(roles={"AI Function task", "Silver", "Gold", "Feature table", "ai_top_drivers", "ai_detect_anomalies", "ai_forecast", "ai_query", "ai_predict_value",
                      "ai_gen", "MLflow model", "ai_decide · ai_summarize"}, volume="contracts", title="Silver, gold and AI Function tables")
 
 # COMMAND ----------
 
+# DBTITLE 1,4.3b Lineage of the leakage numbers, from the system table
 try:
     display(spark.sql(f"""
     SELECT DISTINCT coalesce(source_table_full_name, source_path) AS source, target_table_full_name AS target
@@ -2787,6 +2867,7 @@ except Exception as e:
 
 # COMMAND ----------
 
+# DBTITLE 1,4.4 The trust layer — every MLflow run in this notebook
 runs = mlflow.search_runs(experiment_ids=[experiment().experiment_id], order_by=["start_time DESC"])
 cols = [c for c in runs.columns if c.startswith("metrics.") and any(k in c for k in
         ["mape_pct", "interval_coverage_pct", "mae_days", "within_7_days", "precision_pct", "recall_pct", "/mean", "flagged_invoices"])
@@ -2801,6 +2882,7 @@ displayHTML(button("Open the MLflow experiment", f"{HOST}/ml/experiments/{experi
 
 # COMMAND ----------
 
+# DBTITLE 1,5.1 Executive summary — the three CFO questions
 # MAGIC %sql
 # MAGIC SELECT 'FP&A' AS area, 'Opex vs plan, last quarter (USD)' AS metric,
 # MAGIC        format_number(sum(variance), 0) AS value FROM actuals_vs_plan WHERE line_type = 'Opex' AND period BETWEEN lfq_start AND lfq_end
@@ -2824,6 +2906,7 @@ displayHTML(button("Open the MLflow experiment", f"{HOST}/ml/experiments/{experi
 
 # COMMAND ----------
 
+# DBTITLE 1,6.1 💬 Ask Genie your own question
 question = dbutils.widgets.get("custom_question").strip() or dbutils.widgets.get("question")
 ask(question)
 

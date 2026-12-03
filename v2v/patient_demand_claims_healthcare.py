@@ -64,6 +64,7 @@
 
 # COMMAND ----------
 
+# DBTITLE 1,S.1 Create the widgets (parameters)
 # Widgets — they appear in the bar at the top of the notebook, or in the left-hand Parameters panel
 GENIE_QUESTIONS = [
     "Which units are understaffed in the next 7 days, and by how many staff?",
@@ -83,6 +84,7 @@ dbutils.widgets.text("custom_question", "", "7. ...or type your own Genie questi
 
 # COMMAND ----------
 
+# DBTITLE 1,S.2 Apply widget values → session variables & schema
 # MAGIC %sql
 # MAGIC -- Turn the widgets into session variables (with safe defaults if a widget is left blank).
 # MAGIC -- Changed a widget? Re-run this cell (S.2) and the helpers (S.3), then the cells you want to refresh.
@@ -115,6 +117,7 @@ dbutils.widgets.text("custom_question", "", "7. ...or type your own Genie questi
 
 # COMMAND ----------
 
+# DBTITLE 1,S.3 Helper functions — Unity Catalog links, SQL warehouse runner, Genie
 # Helpers: Unity Catalog links, SQL warehouse runner (for ai_forecast / ai_detect_anomalies) and Genie
 import json, time, uuid, html, re
 from databricks.sdk import WorkspaceClient
@@ -295,6 +298,7 @@ displayHTML(button(f"Open {CATALOG}.{SCHEMA} in Unity Catalog", uc_url(CATALOG, 
 
 # COMMAND ----------
 
+# DBTITLE 1,0.1 Care units & staffing ratios
 # MAGIC %sql
 # MAGIC -- Care units and their staffing standards (patients per RN, or visits per clinician for the clinic)
 # MAGIC CREATE OR REPLACE TABLE dim_care_unit AS
@@ -309,6 +313,7 @@ displayHTML(button(f"Open {CATALOG}.{SCHEMA} in Unity Catalog", uc_url(CATALOG, 
 
 # COMMAND ----------
 
+# DBTITLE 1,0.2 Outpatient appointments
 # MAGIC %sql
 # MAGIC -- Outpatient appointments: 2 years of history (with outcomes) + the next 4 weeks (outcome unknown = NULL)
 # MAGIC CREATE OR REPLACE TABLE appointments AS
@@ -400,6 +405,7 @@ displayHTML(button(f"Open {CATALOG}.{SCHEMA} in Unity Catalog", uc_url(CATALOG, 
 
 # COMMAND ----------
 
+# DBTITLE 1,0.3 Daily census history
 # MAGIC %sql
 # MAGIC -- Daily census / visit volume by site x unit x shift (2 years of history, through yesterday)
 # MAGIC CREATE OR REPLACE TABLE census_history AS
@@ -471,6 +477,7 @@ displayHTML(button(f"Open {CATALOG}.{SCHEMA} in Unity Catalog", uc_url(CATALOG, 
 
 # COMMAND ----------
 
+# DBTITLE 1,0.4 Published staff schedule
 # MAGIC %sql
 # MAGIC -- Published staff schedule for the next 4 weeks, built the "traditional" way:
 # MAGIC -- a static same-weekday template from the last 8 weeks of volume (doesn't anticipate seasonality, growth or no-shows),
@@ -502,6 +509,7 @@ displayHTML(button(f"Open {CATALOG}.{SCHEMA} in Unity Catalog", uc_url(CATALOG, 
 
 # COMMAND ----------
 
+# DBTITLE 1,0.5 Payer claims
 # MAGIC %sql
 # MAGIC -- Payer claims (Medicaid Managed Care, Medicare Advantage, D-SNP, ACA Marketplace): 18 months.
 # MAGIC -- Claims received in the last 14 days are still in adjudication (outcome = NULL).
@@ -583,6 +591,7 @@ displayHTML(button(f"Open {CATALOG}.{SCHEMA} in Unity Catalog", uc_url(CATALOG, 
 
 # COMMAND ----------
 
+# DBTITLE 1,0.6 Claim payments ledger
 # MAGIC %sql
 # MAGIC -- Paid-amount ledger (payer cash out) derived from adjudicated claims
 # MAGIC CREATE OR REPLACE TABLE claim_payments AS
@@ -597,6 +606,7 @@ displayHTML(button(f"Open {CATALOG}.{SCHEMA} in Unity Catalog", uc_url(CATALOG, 
 
 # COMMAND ----------
 
+# DBTITLE 1,0.7 Check row counts
 # MAGIC %sql
 # MAGIC SELECT 'dim_care_unit' AS table_name, count(*) AS row_count FROM dim_care_unit UNION ALL
 # MAGIC SELECT 'census_history', count(*) FROM census_history UNION ALL
@@ -622,6 +632,7 @@ displayHTML(button(f"Open {CATALOG}.{SCHEMA} in Unity Catalog", uc_url(CATALOG, 
 
 # COMMAND ----------
 
+# DBTITLE 1,0.8 Source tables in Unity Catalog
 show_uc_cards(roles={"Source"})
 
 # COMMAND ----------
@@ -634,6 +645,7 @@ show_uc_cards(roles={"Source"})
 
 # COMMAND ----------
 
+# DBTITLE 1,0.9 Create (or reuse) the Genie agent
 # Create (or reuse) the Genie agent now, so you can ask it questions after every step
 TABLE_COMMENTS = {
     "census_history": "Historical daily patient volume per site, unit, unit_type and shift.",
@@ -732,6 +744,7 @@ displayHTML(button("Open the Genie agent", GENIE_URL) + button(f"Open {CATALOG}.
 
 # COMMAND ----------
 
+# DBTITLE 1,0.10 💬 Ask Genie
 ask("Which site had the highest average daily patient volume over the last 30 days, by unit?")
 
 # COMMAND ----------
@@ -745,6 +758,8 @@ ask("Which site had the highest average daily patient volume over the last 30 da
 # MAGIC %md
 # MAGIC ### 0.12 Bring your own data
 # MAGIC Every downstream cell reads only these tables. To run on real data, skip the generator cells (0.1–0.6) and point the names at your own tables with views. Minimum columns:
+# MAGIC
+# MAGIC > **Where do the views go?** Create them in the schema set by the **`catalog` / `schema`** widgets (step S.2): every cell reads and writes there by table name. Then run the notebook **one section at a time from section 1**. **Run all** would re-run the generator steps in section 0 and replace your views with synthetic tables.
 # MAGIC
 # MAGIC | Table | Required columns | Typical source |
 # MAGIC |---|---|---|
@@ -771,6 +786,7 @@ ask("Which site had the highest average daily patient volume over the last 30 da
 
 # COMMAND ----------
 
+# DBTITLE 1,0.13 Census history by site, unit & shift
 # MAGIC %sql
 # MAGIC SELECT census_date, site, unit, shift, patient_volume
 # MAGIC FROM census_history
@@ -801,6 +817,7 @@ ask("Which site had the highest average daily patient volume over the last 30 da
 
 # COMMAND ----------
 
+# DBTITLE 1,1.1 Run ai_forecast on the SQL warehouse
 # ai_forecast runs on Databricks SQL — this cell sends the SQL below, exactly as written, to your SQL warehouse.
 run_on_sql_warehouse(r"""
 BEGIN
@@ -837,6 +854,7 @@ END;
 
 # COMMAND ----------
 
+# DBTITLE 1,1.2 Next 2 weeks by site / unit / shift
 # MAGIC %sql
 # MAGIC -- Next 2 weeks by site / unit / shift, with an 80% prediction interval
 # MAGIC SELECT f.census_date,
@@ -854,6 +872,7 @@ END;
 
 # COMMAND ----------
 
+# DBTITLE 1,1.3 History + forecast in one series
 # MAGIC %sql
 # MAGIC -- History + forecast in one series — chart this as a line: x = census_date, y = volume, color = kind
 # MAGIC SELECT census_date, 'actual' AS kind, patient_volume AS volume
@@ -907,6 +926,7 @@ END;
 
 # COMMAND ----------
 
+# DBTITLE 1,1.4 💬 Ask Genie
 ask("What is the forecast patient volume for Harbor View Emergency Department next week by shift?")
 
 # COMMAND ----------
@@ -930,6 +950,7 @@ ask("What is the forecast patient volume for Harbor View Emergency Department ne
 
 # COMMAND ----------
 
+# DBTITLE 1,2.1 Run ai_detect_anomalies on the SQL warehouse
 # ai_detect_anomalies runs on Databricks SQL — this cell sends the SQL below, exactly as written, to your SQL warehouse.
 run_on_sql_warehouse(r"""
 BEGIN
@@ -968,6 +989,7 @@ END;
 
 # COMMAND ----------
 
+# DBTITLE 1,2.2 Anomalies in the last 120 days
 # MAGIC %sql
 # MAGIC -- Anomalies in the last 120 days — the planted surge, mass-casualty night and ambulance diversion should surface
 # MAGIC SELECT census_date,
@@ -1003,6 +1025,7 @@ END;
 
 # COMMAND ----------
 
+# DBTITLE 1,2.3 💬 Ask Genie
 ask("Which site-shift-days were flagged as anomalies in the last 60 days, and were they surges or drops?")
 
 # COMMAND ----------
@@ -1024,6 +1047,7 @@ ask("Which site-shift-days were flagged as anomalies in the last 60 days, and we
 
 # COMMAND ----------
 
+# DBTITLE 1,3.1 Backtest — predict the last 4 weeks with ai_predict_class
 # MAGIC %sql
 # MAGIC CREATE OR REPLACE TABLE noshow_backtest AS
 # MAGIC SELECT *
@@ -1044,6 +1068,7 @@ ask("Which site-shift-days were flagged as anomalies in the last 60 days, and we
 
 # COMMAND ----------
 
+# DBTITLE 1,3.2 How good is the backtest?
 # MAGIC %sql
 # MAGIC -- How good is it? Two operational questions:
 # MAGIC --   1) If outreach calls the 20% riskiest patients, what share of actual no-shows do they reach?
@@ -1076,6 +1101,7 @@ ask("Which site-shift-days were flagged as anomalies in the last 60 days, and we
 
 # COMMAND ----------
 
+# DBTITLE 1,3.3 Score every upcoming appointment
 # MAGIC %sql
 # MAGIC CREATE OR REPLACE TABLE noshow_predictions AS
 # MAGIC SELECT *, CASE WHEN no_show_prediction THEN no_show_confidence ELSE 1 - no_show_confidence END AS no_show_probability
@@ -1095,6 +1121,7 @@ ask("Which site-shift-days were flagged as anomalies in the last 60 days, and we
 
 # COMMAND ----------
 
+# DBTITLE 1,3.4 Outreach worklist — next 7 days
 # MAGIC %sql
 # MAGIC -- Outreach worklist: highest-risk appointments in the next 7 days
 # MAGIC SELECT appointment_id, appt_date, shift, appt_hour, visit_type, payer, age_band,
@@ -1132,6 +1159,7 @@ ask("Which site-shift-days were flagged as anomalies in the last 60 days, and we
 
 # COMMAND ----------
 
+# DBTITLE 1,3.5 💬 Ask Genie
 ask("How many no-shows should we expect each day next week?", before=('Step 3 (no-show prediction)', 15))
 
 # COMMAND ----------
@@ -1153,6 +1181,7 @@ ask("How many no-shows should we expect each day next week?", before=('Step 3 (n
 
 # COMMAND ----------
 
+# DBTITLE 1,4.1 No-show rate — last 90 days vs the 90 before
 # MAGIC %sql
 # MAGIC SELECT round(avg(CASE WHEN appt_date >= date_sub(current_date(), 90) THEN CAST(no_show AS INT) END) * 100, 1)  AS no_show_rate_last_90d_pct,
 # MAGIC        round(avg(CASE WHEN appt_date <  date_sub(current_date(), 90) THEN CAST(no_show AS INT) END) * 100, 1)  AS no_show_rate_prior_90d_pct
@@ -1161,6 +1190,7 @@ ask("How many no-shows should we expect each day next week?", before=('Step 3 (n
 
 # COMMAND ----------
 
+# DBTITLE 1,4.2 ai_top_drivers — what explains the increase
 # MAGIC %sql
 # MAGIC SELECT contributor,
 # MAGIC        metric_control AS no_shows_prior_90d,
@@ -1236,6 +1266,7 @@ ask("How many no-shows should we expect each day next week?", before=('Step 3 (n
 
 # COMMAND ----------
 
+# DBTITLE 1,5.1 Build staffing_gaps (forecast + no-shows vs schedule)
 # MAGIC %sql
 # MAGIC CREATE OR REPLACE TABLE staffing_gaps AS
 # MAGIC WITH demand AS (
@@ -1276,6 +1307,7 @@ ask("How many no-shows should we expect each day next week?", before=('Step 3 (n
 
 # COMMAND ----------
 
+# DBTITLE 1,5.2 Staffing summary by site and unit
 # MAGIC %sql
 # MAGIC -- Staffing summary for the horizon, by site and unit
 # MAGIC SELECT site, unit,
@@ -1293,6 +1325,7 @@ ask("How many no-shows should we expect each day next week?", before=('Step 3 (n
 
 # COMMAND ----------
 
+# DBTITLE 1,5.3 Clinic capacity freed by predicted no-shows
 # MAGIC %sql
 # MAGIC -- Scheduled care: capacity freed up by predicted no-shows → overbook or open same-day / walk-in slots
 # MAGIC SELECT site, unit, shift,
@@ -1323,6 +1356,7 @@ ask("How many no-shows should we expect each day next week?", before=('Step 3 (n
 
 # COMMAND ----------
 
+# DBTITLE 1,5.4 Action list — next 7 days, worst gaps first
 # MAGIC %sql
 # MAGIC -- Action list for the staffing office — next 7 days, worst gaps first
 # MAGIC SELECT shift_date, date_format(shift_date, 'EEE') AS dow, site, unit, shift,
@@ -1373,6 +1407,7 @@ ask("How many no-shows should we expect each day next week?", before=('Step 3 (n
 
 # COMMAND ----------
 
+# DBTITLE 1,5.5 💬 Ask Genie
 ask("Which units are understaffed in the next 7 days, and by how many staff?", before=('Step 5 (staffing gaps)', 34))
 
 # COMMAND ----------
@@ -1398,6 +1433,7 @@ ask("Which units are understaffed in the next 7 days, and by how many staff?", b
 
 # COMMAND ----------
 
+# DBTITLE 1,6.1 Predict pending claim outcomes — ai_predict_class
 # MAGIC %sql
 # MAGIC -- 6.1 Predict the outcome of claims still in adjudication (received in the last 14 days)
 # MAGIC CREATE OR REPLACE TABLE claim_outcome_predictions AS
@@ -1418,6 +1454,7 @@ ask("Which units are understaffed in the next 7 days, and by how many staff?", b
 
 # COMMAND ----------
 
+# DBTITLE 1,6.2 Outcome mix & dollars at risk
 # MAGIC %sql
 # MAGIC -- Expected outcome mix and dollars at risk for pending claims
 # MAGIC SELECT line_of_business, claim_outcome_prediction AS predicted_outcome,
@@ -1429,6 +1466,7 @@ ask("Which units are understaffed in the next 7 days, and by how many staff?", b
 
 # COMMAND ----------
 
+# DBTITLE 1,6.3 Pre-adjudication denial worklist
 # MAGIC %sql
 # MAGIC -- Pre-adjudication worklist: likely denials — fix before they're denied (missing auth, coding, timely filing)
 # MAGIC SELECT claim_id, received_date, line_of_business, member_state, service_category, prior_auth_status, coding_check,
@@ -1451,6 +1489,7 @@ ask("Which units are understaffed in the next 7 days, and by how many staff?", b
 
 # COMMAND ----------
 
+# DBTITLE 1,6.4 Why are denials rising? — ai_top_drivers
 # MAGIC %sql
 # MAGIC -- 6.4 Why are denials rising? Expected finding: Behavioral Health in Medicaid Managed Care — even with prior auth approved
 # MAGIC --     (a medical-necessity policy change), not a coding or submission problem.
@@ -1489,6 +1528,7 @@ ask("Which units are understaffed in the next 7 days, and by how many staff?", b
 
 # COMMAND ----------
 
+# DBTITLE 1,6.5 Forecast payer cash out — ai_forecast on the SQL warehouse
 # ai_forecast runs on Databricks SQL — this cell sends the SQL below, exactly as written, to your SQL warehouse.
 run_on_sql_warehouse(r"""
 -- 6.5 Forecast daily paid amount by line of business (cash-flow / reserving input)
@@ -1551,6 +1591,7 @@ END;
 
 # COMMAND ----------
 
+# DBTITLE 1,6.6 Payment forecast by line of business
 # MAGIC %sql
 # MAGIC SELECT line_of_business,
 # MAGIC        format_number(sum(paid_amount_forecast), 0) AS forecast_paid_usd,
@@ -1570,6 +1611,7 @@ END;
 
 # COMMAND ----------
 
+# DBTITLE 1,6.7 💬 Ask Genie
 ask("Which pending Medicaid Managed Care claims are most likely to be denied, and why?", before=('Step 6 (denial prediction and drivers)', 35))
 
 # COMMAND ----------
@@ -1585,6 +1627,7 @@ ask("Which pending Medicaid Managed Care claims are most likely to be denied, an
 
 # COMMAND ----------
 
+# DBTITLE 1,7.1 Executive summary — providers & payers
 # MAGIC %sql
 # MAGIC SELECT 'Provider' AS audience, 'Understaffed shifts in horizon' AS metric,
 # MAGIC        CAST(count_if(status = 'UNDERSTAFFED') AS STRING) AS value FROM staffing_gaps
@@ -1613,6 +1656,7 @@ ask("Which pending Medicaid Managed Care claims are most likely to be denied, an
 
 # COMMAND ----------
 
+# DBTITLE 1,8.1 💬 Ask Genie your own question
 question = dbutils.widgets.get("custom_question").strip() or dbutils.widgets.get("question")
 ask(question)
 

@@ -70,6 +70,7 @@
 
 # COMMAND ----------
 
+# DBTITLE 1,S.1 Create the widgets (parameters)
 # ▶ DAILY JOB · every task — this cell runs at the start of every notebook task of the Lakeflow Job built in step 4.1
 # Widgets — they appear in the bar at the top of the notebook, or in the left-hand Parameters panel
 GENIE_QUESTIONS = [
@@ -90,6 +91,7 @@ dbutils.widgets.text("run_label", "notebook", "7. Run label (set by the job)")
 
 # COMMAND ----------
 
+# DBTITLE 1,S.2 Apply widget values → session variables, schema & inbox volume
 # MAGIC %sql
 # MAGIC -- ▶ DAILY JOB · every task
 # MAGIC -- Turn the widgets into session variables (with safe defaults if a widget is left blank).
@@ -129,6 +131,7 @@ dbutils.widgets.text("run_label", "notebook", "7. Run label (set by the job)")
 
 # COMMAND ----------
 
+# DBTITLE 1,S.3 Helper functions — Unity Catalog links, Genie
 import json, time, uuid, html, re
 from databricks.sdk import WorkspaceClient
 
@@ -351,6 +354,7 @@ displayHTML(button(f"Open {CATALOG}.{SCHEMA} in Unity Catalog", uc_url(CATALOG, 
 
 # COMMAND ----------
 
+# DBTITLE 1,0.1 ERP master data — items, specs, customers, suppliers
 # MAGIC %sql
 # MAGIC -- Item master: what we sell (finished goods) and what we buy (purchased components), as it lives in the ERP
 # MAGIC CREATE OR REPLACE TABLE item_master
@@ -416,6 +420,7 @@ displayHTML(button(f"Open {CATALOG}.{SCHEMA} in Unity Catalog", uc_url(CATALOG, 
 
 # COMMAND ----------
 
+# DBTITLE 1,0.2 Generate 45 days of email + PDF attachments, our POs and receipts
 # Synthetic data generator. It writes real PDF files to the inbox volume and one row per email to the `emails` table,
 # plus our purchase orders and goods receipts (what the 3-way match in section 7 compares invoices against).
 # Nothing here uses AI — it only creates realistic test documents. Skip it if you bring your own documents (step 0.8).
@@ -1125,6 +1130,7 @@ print(f"Delivered {n_emails} emails with {n_files} PDF attachments to {INBOX} (t
 
 # COMMAND ----------
 
+# DBTITLE 1,0.3 Inbox at a glance
 # MAGIC %sql
 # MAGIC -- Inbox at a glance: emails per shared mailbox, with and without a PDF attachment
 # MAGIC SELECT split(mailbox, '@')[0] AS mailbox,
@@ -1152,6 +1158,7 @@ print(f"Delivered {n_emails} emails with {n_files} PDF attachments to {INBOX} (t
 
 # COMMAND ----------
 
+# DBTITLE 1,0.4 Source tables and the inbox volume in Unity Catalog
 show_uc_cards(roles={"Source"}, volume=True)
 
 # COMMAND ----------
@@ -1164,6 +1171,7 @@ show_uc_cards(roles={"Source"}, volume=True)
 
 # COMMAND ----------
 
+# DBTITLE 1,0.5 Create (or reuse) the Genie agent
 TABLE_COMMENTS = {t: d for t, (role, d, g) in TABLE_INFO.items()}
 TABLE_COMMENTS.update({
     "email_routing": "Every email with the workflow from the classify_emails AI Function task (customer_purchase_order, supplier_invoice, product_data_sheet, quality_document, engineering_change, no_action).",
@@ -1273,6 +1281,7 @@ displayHTML(button("Open the Genie agent", GENIE_URL) + button(f"Open {CATALOG}.
 
 # COMMAND ----------
 
+# DBTITLE 1,0.6 💬 Ask Genie
 ask("How many emails did each shared mailbox receive per week over the last 45 days?")
 
 # COMMAND ----------
@@ -1286,6 +1295,8 @@ ask("How many emails did each shared mailbox receive per week over the last 45 d
 # MAGIC %md
 # MAGIC ### 0.8 Bring your own data
 # MAGIC Every downstream cell reads only the **`emails`** table, the **`inbox`** volume and the ERP master tables. To run on real documents, skip steps 0.1–0.2, land your attachments in the volume and point the names at your own tables with views. Minimum columns:
+# MAGIC
+# MAGIC > **Where do the views go?** Create them in the schema set by the **`catalog` / `schema`** widgets (step S.2): every cell reads and writes there by table name. Then run the notebook **one section at a time from section 1**. **Run all** would re-run the generator steps in section 0 and replace your views with synthetic tables.
 # MAGIC
 # MAGIC | Table / location | Required columns | Typical source |
 # MAGIC |---|---|---|
@@ -1314,6 +1325,7 @@ ask("How many emails did each shared mailbox receive per week over the last 45 d
 
 # COMMAND ----------
 
+# DBTITLE 1,0.9 Create the job with the parsing task and start it (no waiting)
 # The parse task: every new or changed file in the inbox volume -> the parsed_documents table (managed by the task).
 parse_task = {
     "task_key": "parse_attachments",
@@ -1356,6 +1368,7 @@ displayHTML(f"""<div style="{FONT};font-size:14px">Parsing started in the backgr
 
 # COMMAND ----------
 
+# DBTITLE 1,1.1 Define the email classification — labels, instructions and the AI Function task
 # One definition, used twice: by the preview in step 1.2 and by the classify_emails task of the job (step 4.1).
 EMAIL_LABELS = {
     "customer_purchase_order": "A customer places, changes or confirms an order with us (PO attached or details in the email body)",
@@ -1380,6 +1393,7 @@ show_task(classify_emails_task, "Classification", "Classifies every new email in
 
 # COMMAND ----------
 
+# DBTITLE 1,1.2 Preview — classify 10 emails with the same settings
 # The SQL function with the exact labels and instructions of the task (passed as :named parameters).
 preview = preview_sql("""
 WITH sample AS (SELECT * FROM emails ORDER BY email_id LIMIT 10)
@@ -1411,6 +1425,7 @@ display(preview)
 
 # COMMAND ----------
 
+# DBTITLE 1,2.1 The parsing task (already running since step 0.9) and the document-classification task
 # parse_task was defined — and started — in step 0.9. Here you add the classification task that reads its output.
 DOC_LABELS = {
     "customer_purchase_order": "Purchase order issued by a customer to us",
@@ -1435,6 +1450,7 @@ show_task(classify_documents_task, "Classification", "Classifies every newly par
 
 # COMMAND ----------
 
+# DBTITLE 1,2.2 Preview — follow one invoice through ai_parse_document
 # Parse one attachment with the SQL function and show every element it found — tables come back as HTML.
 SAMPLE_PATH = spark.sql("SELECT attachment_path FROM emails WHERE attachment_name LIKE 'Invoice_GLS%' ORDER BY received_ts LIMIT 1").first()[0]
 SAMPLE_PARSED = preview_sql(f"""
@@ -1454,6 +1470,7 @@ displayHTML(f"""<style>.pd table{{border-collapse:collapse}} .pd td,.pd th{{bord
 
 # COMMAND ----------
 
+# DBTITLE 1,2.3 Preview — classify that document
 display(preview_sql("""
 SELECT result:response[0]:value::STRING AS doc_type, round(result:response[0]:confidence_score::DOUBLE, 2) AS confidence
 FROM (SELECT ai_classify(parse_json(:doc), :labels, map('version', '2.1', 'enableConfidenceScores', 'true')) AS result)
@@ -1484,6 +1501,7 @@ FROM (SELECT ai_classify(parse_json(:doc), :labels, map('version', '2.1', 'enabl
 
 # COMMAND ----------
 
+# DBTITLE 1,3.1 Define the five extraction schemas and tasks
 EXTRACT_SPECS = {
     "purchase_orders": {
         "doc_type": "customer_purchase_order",
@@ -1803,6 +1821,7 @@ for t in extract_tasks:
 
 # COMMAND ----------
 
+# DBTITLE 1,3.2 Preview — extract the invoice from step 2.2
 spec = EXTRACT_SPECS["invoices"]
 extracted = json.loads(preview_sql("""
 SELECT to_json(ai_extract(parse_json(:doc), :schema,
@@ -1866,6 +1885,7 @@ display(spark.createDataFrame([(f, None if v is None else str(v), float(c) if c 
 
 # COMMAND ----------
 
+# DBTITLE 1,4.1 Build the job — 8 AI Function tasks + 5 notebook tasks
 import base64
 from databricks.sdk.service.workspace import ExportFormat, ImportFormat
 
@@ -1938,6 +1958,7 @@ displayHTML(f"""<div style="{FONT}"><div style="font-size:15px;font-weight:700;m
 
 # COMMAND ----------
 
+# DBTITLE 1,4.2 Run the one-time backfill — the job's first run processes all 45 days
 def run_job(run_label):
     """Runs the job now with the given run_label, waits for it, and shows every task's result and duration."""
     run_id = _api("POST", "/api/2.2/jobs/run-now", body={"job_id": JOB_ID, "job_parameters": {"run_label": run_label}})["run_id"]
@@ -1979,6 +2000,7 @@ backfill_run = run_job("one-time backfill")
 
 # COMMAND ----------
 
+# DBTITLE 1,5.1 Prepare documents for extraction (notebook task)
 # MAGIC %sql
 # MAGIC -- ▶ DAILY JOB · task: prepare_documents
 # MAGIC -- Every email with its ai_classify workflow (from the classify_emails task)
@@ -2038,6 +2060,7 @@ backfill_run = run_job("one-time backfill")
 
 # COMMAND ----------
 
+# DBTITLE 1,5.2 What each mailbox actually received
 # MAGIC %sql
 # MAGIC -- Routing results: what each mailbox actually received, by AI-assigned workflow
 # MAGIC SELECT split(mailbox, '@')[0] AS mailbox, workflow, count(*) AS emails
@@ -2061,6 +2084,7 @@ backfill_run = run_job("one-time backfill")
 
 # COMMAND ----------
 
+# DBTITLE 1,5.3 Misrouted emails and order requests without an attachment
 # MAGIC %sql
 # MAGIC -- The emails manual triage misses: sent to the wrong mailbox, or an actionable request with no attachment
 # MAGIC WITH expected AS (
@@ -2083,6 +2107,7 @@ backfill_run = run_job("one-time backfill")
 
 # COMMAND ----------
 
+# DBTITLE 1,5.4 Documents by type
 # MAGIC %sql
 # MAGIC -- Documents by type, and whether the document type agrees with how its email was routed
 # MAGIC SELECT doc_type,
@@ -2110,6 +2135,7 @@ backfill_run = run_job("one-time backfill")
 
 # COMMAND ----------
 
+# DBTITLE 1,5.5 💬 Ask Genie
 ask("How many emails in each mailbox needed action, and which ones were sent to the wrong mailbox?", before=('Section 5 (routing)', 15))
 
 # COMMAND ----------
@@ -2128,6 +2154,7 @@ ask("How many emails in each mailbox needed action, and which ones were sent to 
 
 # COMMAND ----------
 
+# DBTITLE 1,6.1 Flatten the extraction outputs (notebook task)
 # MAGIC %sql
 # MAGIC -- ▶ DAILY JOB · task: flatten_extractions
 # MAGIC -- Plain SQL, no AI: turn the nested ai_extract task outputs into one row per line / measurement.
@@ -2251,6 +2278,7 @@ ask("How many emails in each mailbox needed action, and which ones were sent to 
 
 # COMMAND ----------
 
+# DBTITLE 1,6.2 Customer order value by customer
 # MAGIC %sql
 # MAGIC -- Customer order value captured from PDFs, by customer (the whole 45-day backfill)
 # MAGIC SELECT coalesce(c.customer_name, l.customer_name) AS customer,
@@ -2282,6 +2310,7 @@ ask("How many emails in each mailbox needed action, and which ones were sent to 
 
 # COMMAND ----------
 
+# DBTITLE 1,6.3 How confident is the extraction?
 # MAGIC %sql
 # MAGIC -- Extraction confidence by document type: most values come back at or near 1.0; the rest go to review
 # MAGIC SELECT doc_type,
@@ -2319,6 +2348,7 @@ ask("How many emails in each mailbox needed action, and which ones were sent to 
 
 # COMMAND ----------
 
+# DBTITLE 1,6.4 Human review queue
 # MAGIC %sql
 # MAGIC -- Values below the confidence threshold: a person checks these instead of re-keying every document
 # MAGIC SELECT q.doc_type, q.received_ts, q.reference, q.item, round(q.min_confidence, 2) AS min_confidence, d.file_name
@@ -2333,6 +2363,7 @@ ask("How many emails in each mailbox needed action, and which ones were sent to 
 
 # COMMAND ----------
 
+# DBTITLE 1,6.5 💬 Ask Genie
 ask("What is the total value of customer orders we received by customer, and how many POs each?", before=('Section 6 (extraction)', 109))
 
 # COMMAND ----------
@@ -2358,6 +2389,7 @@ ask("What is the total value of customer orders we received by customer, and how
 
 # COMMAND ----------
 
+# DBTITLE 1,7.1 Validate every document against the ERP (notebook task)
 # MAGIC %sql
 # MAGIC -- ▶ DAILY JOB · task: validate_exceptions
 # MAGIC CREATE OR REPLACE TABLE document_exceptions
@@ -2521,6 +2553,7 @@ ask("What is the total value of customer orders we received by customer, and how
 
 # COMMAND ----------
 
+# DBTITLE 1,7.2 Exceptions by type
 # MAGIC %sql
 # MAGIC -- Exceptions by type and area — what the rules found across the whole backfill
 # MAGIC SELECT exception_type, category, count(*) AS exceptions, round(sum(coalesce(amount_at_risk_usd, 0)), 2) AS amount_at_risk_usd
@@ -2544,6 +2577,7 @@ ask("What is the total value of customer orders we received by customer, and how
 
 # COMMAND ----------
 
+# DBTITLE 1,7.3 The exception worklist — including the cross-document catches
 # MAGIC %sql
 # MAGIC -- Every exception, biggest dollar impact first. Look for the OBSOLETE_PART row (explained by an ECN that arrived
 # MAGIC -- weeks earlier in a different mailbox) and the OUT_OF_TOLERANCE row the supplier marked PASS.
@@ -2559,6 +2593,7 @@ ask("What is the total value of customer orders we received by customer, and how
 
 # COMMAND ----------
 
+# DBTITLE 1,7.4 💬 Ask Genie
 ask("Where were we billed more than we received or more than our PO price, and by how much?", before=('Section 7 (3-way match rules)', 145))
 
 # COMMAND ----------
@@ -2586,6 +2621,7 @@ ask("Where were we billed more than we received or more than our PO price, and b
 
 # COMMAND ----------
 
+# DBTITLE 1,8.1 Route, hold and score every exception with ai_decide (notebook task)
 # MAGIC %sql
 # MAGIC -- ▶ DAILY JOB · task: decide_exceptions
 # MAGIC CREATE TABLE IF NOT EXISTS exception_decisions (
@@ -2636,6 +2672,7 @@ ask("Where were we billed more than we received or more than our PO price, and b
 
 # COMMAND ----------
 
+# DBTITLE 1,8.2 Who handles what — and how serious is it?
 # MAGIC %sql
 # MAGIC -- Decisions: exceptions by ai_decide route and impact band
 # MAGIC SELECT d.route,
@@ -2667,6 +2704,7 @@ ask("Where were we billed more than we received or more than our PO price, and b
 
 # COMMAND ----------
 
+# DBTITLE 1,8.3 Draft the reply for every exception that needs a person — ai_gen (notebook task)
 # MAGIC %sql
 # MAGIC -- ▶ DAILY JOB · task: draft_replies
 # MAGIC CREATE TABLE IF NOT EXISTS draft_replies (exception_id STRING, recipient STRING, draft STRING, processed_by STRING, drafted_at TIMESTAMP)
@@ -2700,6 +2738,7 @@ ask("Where were we billed more than we received or more than our PO price, and b
 
 # COMMAND ----------
 
+# DBTITLE 1,8.4 The action list — decision + drafted email
 # MAGIC %sql
 # MAGIC -- What a buyer, AP clerk or quality engineer opens in the morning: the decision and a ready-to-edit email
 # MAGIC SELECT x.exception_type, x.counterparty, x.reference, d.route, round(d.hold_probability, 2) AS hold_probability,
@@ -2717,6 +2756,7 @@ ask("Where were we billed more than we received or more than our PO price, and b
 
 # COMMAND ----------
 
+# DBTITLE 1,8.5 💬 Ask Genie
 ask("Which supplier invoices should we hold, and why?", before=('Section 8 (decisions)', 14))
 
 # COMMAND ----------
@@ -2740,6 +2780,7 @@ ask("Which supplier invoices should we hold, and why?", before=('Section 8 (deci
 
 # COMMAND ----------
 
+# DBTITLE 1,9.1 Today's mail arrives
 # Deliver the batch of mail held back in step 0.2 (dated today). In production this is your mailbox-to-volume integration.
 n_emails, n_files = deliver_mail("today")
 print(f"Delivered {n_emails} new emails with {n_files} PDF attachments to {INBOX}")
@@ -2748,10 +2789,12 @@ display(spark.sql("SELECT received_ts, split(mailbox, '@')[0] AS mailbox, from_a
 
 # COMMAND ----------
 
+# DBTITLE 1,9.2 Run the daily job — it processes only the new mail
 daily_run = run_job("daily job")
 
 # COMMAND ----------
 
+# DBTITLE 1,9.3 What each run processed
 # MAGIC %sql
 # MAGIC -- What each run processed: the backfill (this notebook) vs the daily job (today's mail only)
 # MAGIC SELECT processed_by AS run, doc_type, count(*) AS documents
@@ -2769,6 +2812,7 @@ daily_run = run_job("daily job")
 
 # COMMAND ----------
 
+# DBTITLE 1,9.4 New exceptions from today's mail
 # MAGIC %sql
 # MAGIC -- Exceptions the daily job found in today's mail, with the ai_decide recommendation and the ai_gen draft
 # MAGIC SELECT x.exception_type, x.counterparty, x.reference, x.detail, d.route, round(d.hold_probability, 2) AS hold_probability, r.draft
@@ -2786,6 +2830,7 @@ daily_run = run_job("daily job")
 
 # COMMAND ----------
 
+# DBTITLE 1,9.5 💬 Ask Genie
 ask("What did the daily job process today, and which new exceptions need attention?")
 
 # COMMAND ----------
@@ -2802,6 +2847,7 @@ ask("What did the daily job process today, and which new exceptions need attenti
 
 # COMMAND ----------
 
+# DBTITLE 1,10.1 Executive summary
 # MAGIC %sql
 # MAGIC SELECT 'Inbox' AS area, 'Emails triaged' AS metric, CAST(count(*) AS STRING) AS value FROM email_routing
 # MAGIC UNION ALL SELECT 'Inbox', 'Emails that needed action', CAST(count_if(workflow <> 'no_action') AS STRING) FROM email_routing
@@ -2819,6 +2865,7 @@ ask("What did the daily job process today, and which new exceptions need attenti
 
 # COMMAND ----------
 
+# DBTITLE 1,10.2 Morning briefing for the operations lead — ai_gen
 # MAGIC %sql
 # MAGIC -- One more ai_gen call: turn the exception table into a briefing a plant or supply-chain lead can read in 30 seconds
 # MAGIC SELECT ai_gen(concat(
@@ -2838,6 +2885,7 @@ ask("What did the daily job process today, and which new exceptions need attenti
 
 # COMMAND ----------
 
+# DBTITLE 1,11.1 💬 Ask Genie your own question
 question = dbutils.widgets.get("custom_question").strip() or dbutils.widgets.get("question")
 ask(question)
 
