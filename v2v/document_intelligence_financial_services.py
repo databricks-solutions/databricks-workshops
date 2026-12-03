@@ -74,6 +74,7 @@ dbutils.library.restartPython()
 
 # COMMAND ----------
 
+# DBTITLE 1,S.1 Create the widgets (parameters)
 # Widgets — they appear in the bar at the top of the notebook, or in the left-hand Parameters panel
 GENIE_QUESTIONS = [
     "Which packets are on hold and why?",
@@ -94,6 +95,7 @@ dbutils.widgets.text("custom_question", "", "8. ...or type your own Genie questi
 
 # COMMAND ----------
 
+# DBTITLE 1,S.2 Apply widget values → session variables, schema & volumes
 # MAGIC %sql
 # MAGIC -- Turn the widgets into session variables (with safe defaults if a widget is left blank).
 # MAGIC -- Changed a widget? Re-run this cell (S.2) and the helpers (S.3), then the cells you want to refresh.
@@ -132,6 +134,7 @@ dbutils.widgets.text("custom_question", "", "8. ...or type your own Genie questi
 
 # COMMAND ----------
 
+# DBTITLE 1,S.3 Helper functions — Job builder & runner, Unity Catalog links, packet viewer, Genie
 # Helpers: Unity Catalog links, inbox view, Job builder & runner, packet viewer and Genie
 import json, time, uuid, html, re, os, io, base64
 from databricks.sdk import WorkspaceClient
@@ -531,6 +534,7 @@ displayHTML(button(f"Open {CATALOG}.{SCHEMA} in Unity Catalog", uc_url(CATALOG, 
 
 # COMMAND ----------
 
+# DBTITLE 1,0.1 PDF writer (no libraries needed — skip reading this)
 # --- Minimal, dependency-free PDF writer (text, rules, shaded bars, simple tables) ---
 def _esc(s):
     return str(s).replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)").encode("latin-1", "replace").decode("latin-1")
@@ -616,6 +620,7 @@ def write_pdf(pages, path):
 
 # COMMAND ----------
 
+# DBTITLE 1,0.2 Document templates — loan files, capital calls, claim packets
 # Fictitious people, institutions and amounts. Each packet is seeded by its packet_id, so results are reproducible.
 # --- Synthetic packet generator: system-of-record rows + multi-document PDF packets + an answer key ---
 import random, datetime as dt, os
@@ -983,6 +988,7 @@ def land_packets(days, packets_per_day, seq):
 
 # COMMAND ----------
 
+# DBTITLE 1,0.3 Backfill mode: reset the demo tables and inbox
 # Backfill = start over: drop this notebook's tables (only the ones it creates) and empty the inbox, then rebuild below.
 # Keep = leave everything as it is (the Job only processes new packets anyway).
 DEMO_TABLES = list(TABLE_INFO) + ["sor_values", "recon_rules", "required_documents", "answer_key_pages", "answer_key_issues"]
@@ -1000,6 +1006,7 @@ else:
 
 # COMMAND ----------
 
+# DBTITLE 1,0.4 System-of-record & answer-key tables
 # MAGIC %sql
 # MAGIC -- Systems of record: what the bank / fund administrator / insurer *believes* is true. Documents get reconciled against these.
 # MAGIC CREATE TABLE IF NOT EXISTS sor_loans (
@@ -1031,6 +1038,7 @@ else:
 
 # COMMAND ----------
 
+# DBTITLE 1,0.5 Land the archive → inbox volume (the packets the backfill will process)
 import datetime as dt
 # The archive: the last N business days of packets (land_packets is defined in step 0.2; step 6.1 reuses it for "today")
 today = dt.date.today()
@@ -1047,6 +1055,7 @@ if landed:
 
 # COMMAND ----------
 
+# DBTITLE 1,0.6 What's in the inbox?
 # MAGIC %sql
 # MAGIC -- The inbox is just files in a Unity Catalog volume — read_files lists them (it never opens a PDF here)
 # MAGIC SELECT received_date AS arrival_date, count(*) AS packets, round(sum(length) / 1024) AS total_kb,
@@ -1063,6 +1072,7 @@ if landed:
 
 # COMMAND ----------
 
+# DBTITLE 1,0.7 Source tables & inbox in Unity Catalog
 show_uc_cards(roles={"Source"})
 
 # COMMAND ----------
@@ -1075,6 +1085,7 @@ show_uc_cards(roles={"Source"})
 
 # COMMAND ----------
 
+# DBTITLE 1,0.8 Create (or reuse) the Genie agent
 # Create (or reuse) the Genie agent now, so you can ask it questions after every step
 TABLE_COMMENTS = {
     "sor_loans": "Loan origination system: one row per mortgage loan in underwriting (loan_number is the key).",
@@ -1173,6 +1184,7 @@ displayHTML(button("Open the Genie agent", GENIE_URL) + button(f"Open {CATALOG}.
 
 # COMMAND ----------
 
+# DBTITLE 1,0.9 💬 Ask Genie
 ask("How much money is in flight: total loan amount in underwriting, total capital called, and total open claim reserves?")
 
 # COMMAND ----------
@@ -1186,6 +1198,8 @@ ask("How much money is in flight: total loan amount in underwriting, total capit
 # MAGIC %md
 # MAGIC ### 0.11 Bring your own documents
 # MAGIC Every downstream cell reads only the **inbox volume** and the three **system-of-record** tables. To run on real data, skip the generator cells (0.1–0.5), drop your PDFs (or TIFF / PNG / DOCX) into `inbox/<yyyy-mm-dd>/`, and point the system-of-record names at your own tables with views:
+# MAGIC
+# MAGIC > **Where do the views go?** Create them in the schema set by the **`catalog` / `schema`** widgets (step S.2): every cell reads and writes there by table name. Then run the notebook **one section at a time from section 1**. **Run all** would re-run the generator steps in section 0 and replace your views with synthetic tables.
 # MAGIC
 # MAGIC | Table | Required columns | Typical source |
 # MAGIC |---|---|---|
@@ -1242,6 +1256,7 @@ ask("How much money is in flight: total loan amount in underwriting, total capit
 
 # COMMAND ----------
 
+# DBTITLE 1,1.1a Task register_new_files — SQL task
 define_sql_task(
     "register_new_files",
     title="Register every new PDF in the inbox volume (name, arrival date, content)",
@@ -1266,6 +1281,7 @@ WHERE packet_id NOT IN (SELECT packet_id FROM inbox_documents);""",
 
 # COMMAND ----------
 
+# DBTITLE 1,1.1b Task parse_documents — AI Function task (ai_parse_document)
 define_ai_task(
     "parse_documents",
     title="Parse every new PDF: text, tables, layout and an image of every page",
@@ -1284,6 +1300,7 @@ define_ai_task(
 
 # COMMAND ----------
 
+# DBTITLE 1,1.2 Task prepare_pages — SQL task
 define_sql_task(
     "prepare_pages",
     title="One row per page from the ai_parse_document output (new packets only)",
@@ -1339,6 +1356,7 @@ LEFT JOIN page_text t ON t.packet_id = pg.packet_id AND t.page_id = pg.page_id;
 
 # COMMAND ----------
 
+# DBTITLE 1,1.3 Task classify_line_of_business — AI Function task (ai_classify)
 LOB_LABELS = [
     {"name": "Lending",     "description": "Mortgage loan file. Includes the loan application (Form 1003), Loan Estimate and appraisal AND every borrower income or asset document: IRS Form W-2, employer pay stubs / earnings statements / direct deposit advice, and personal bank account statements"},
     {"name": "Investments", "description": "Private fund investor documents: summary of principal terms / term sheet, subscription agreement, IRS Form W-9 for an investing entity, capital call notice, wire transfer instructions"},
@@ -1366,6 +1384,7 @@ define_ai_task(
 
 # COMMAND ----------
 
+# DBTITLE 1,1.4 Task route_pages — SQL task
 LINES_OF_BUSINESS = ["Lending", "Investments", "Claims"]
 route_sql = "-- SQL task route_pages: send each new page to the document-type classifier of its line of business.\n"
 for lob in LINES_OF_BUSINESS:
@@ -1392,6 +1411,7 @@ print(route_sql)
 
 # COMMAND ----------
 
+# DBTITLE 1,1.5 Tasks classify_*_pages — AI Function tasks (ai_classify), one per line of business
 DOC_TYPE_LABELS = {
     "Lending": {
         "loan_application": "Uniform Residential Loan Application (Form 1003): borrower, employment, income, assets, declarations, loan and property",
@@ -1444,6 +1464,7 @@ for lob, labels in DOC_TYPE_LABELS.items():
 
 # COMMAND ----------
 
+# DBTITLE 1,1.6 Task split_documents — SQL task
 split_sql = r"""
 -- SQL task split_documents: combine both classification levels, split each fully classified packet into documents,
 -- and hand new documents to the extraction task of their line of business.
@@ -1531,6 +1552,7 @@ define_sql_task("split_documents", title="Split each fully classified packet int
 
 # COMMAND ----------
 
+# DBTITLE 1,1.7 Field schemas per document type (edit to match your forms)
 date = lambda d: {"type": "string", "description": f"{d} in YYYY-MM-DD format"}
 num = lambda d: {"type": "number", "description": d}
 txt = lambda d: {"type": "string", "description": d}
@@ -1592,6 +1614,7 @@ display(spark.createDataFrame([(DOC_FAMILY[k], k, len(v), ", ".join(v)) for k, v
 
 # COMMAND ----------
 
+# DBTITLE 1,1.8 Tasks extract_* — AI Function tasks (ai_extract), one per line of business
 def lob_schema(lob):
     """One ai_extract schema per line of business: the union of its document types' fields, each description saying where the field appears."""
     merged = {}
@@ -1629,6 +1652,7 @@ for lob in LINES_OF_BUSINESS:
 
 # COMMAND ----------
 
+# DBTITLE 1,1.9 Task assemble_extractions — SQL task
 doc_type_fields = ",\n  ".join(f"('{t}', '{f}')" for t, fields in EXTRACTION_SCHEMAS.items() for f in fields)
 assemble_sql = f"""-- SQL task assemble_extractions (fan-in): one row per extracted field — only the fields that belong to each document's type —
 -- and the system-of-record key (loan / investor account / claim number) of every packet.
@@ -1683,6 +1707,7 @@ define_sql_task("assemble_extractions", title="Fan-in: one row per extracted fie
 
 # COMMAND ----------
 
+# DBTITLE 1,1.10 Show the DAG
 show_dag()
 
 # COMMAND ----------
@@ -1698,6 +1723,7 @@ show_dag()
 
 # COMMAND ----------
 
+# DBTITLE 1,2.1 Write the SQL files and create (or update) the Lakeflow Job
 from databricks.sdk.service import workspace
 
 w.workspace.mkdirs(SQL_DIR)
@@ -1725,6 +1751,7 @@ print("Job definition (Jobs API) — first two tasks:\n" + json.dumps({**setting
 
 # COMMAND ----------
 
+# DBTITLE 1,2.2 Run the backfill — one Job run over the whole archive
 BACKFILL_RUN_ID = run_pipeline()
 
 # COMMAND ----------
@@ -1735,6 +1762,7 @@ BACKFILL_RUN_ID = run_pipeline()
 
 # COMMAND ----------
 
+# DBTITLE 1,2.3 Backfill run — per-task timeline and metrics
 show_run(BACKFILL_RUN_ID)
 
 # COMMAND ----------
@@ -1752,6 +1780,7 @@ show_run(BACKFILL_RUN_ID)
 
 # COMMAND ----------
 
+# DBTITLE 1,3.1 Parsed packets
 # MAGIC %sql
 # MAGIC -- parsed_packets is the output table the parse_documents AI Function task created and manages: packet_id (the merge key), response, error
 # MAGIC SELECT count(*) AS packets_parsed,
@@ -1762,6 +1791,7 @@ show_run(BACKFILL_RUN_ID)
 
 # COMMAND ----------
 
+# DBTITLE 1,3.2 One row per page (built by the prepare_pages SQL task)
 # MAGIC %sql
 # MAGIC SELECT packet_id, page_number, elements, tables, left(page_text, 160) AS page_text_preview
 # MAGIC FROM packet_pages
@@ -1776,6 +1806,7 @@ show_run(BACKFILL_RUN_ID)
 
 # COMMAND ----------
 
+# DBTITLE 1,3.3 Packet viewer — raw pages
 show_packet()
 
 # COMMAND ----------
@@ -1792,6 +1823,7 @@ show_packet()
 
 # COMMAND ----------
 
+# DBTITLE 1,4.1 Two-level classification — line of business, then document type
 # MAGIC %sql
 # MAGIC SELECT line_of_business, doc_type, count(*) AS pages,
 # MAGIC        round(avg(lob_confidence), 2) AS avg_lob_confidence, round(avg(type_confidence), 2) AS avg_type_confidence
@@ -1801,6 +1833,7 @@ show_packet()
 
 # COMMAND ----------
 
+# DBTITLE 1,4.2 Each packet, split into documents
 # MAGIC %sql
 # MAGIC SELECT packet_id, count(*) AS documents, sum(pages) AS pages,
 # MAGIC        array_join(transform(array_sort(collect_list(struct(doc_seq, doc_type, first_page, last_page))),
@@ -1817,10 +1850,12 @@ show_packet()
 
 # COMMAND ----------
 
+# DBTITLE 1,4.3 Packet viewer — document types & boundaries
 show_packet(labels=True)
 
 # COMMAND ----------
 
+# DBTITLE 1,4.4 How good is it? Score against the answer key
 # MAGIC %sql
 # MAGIC -- Synthetic data only: compare every page with the generator's answer key.
 # MAGIC WITH pred AS (
@@ -1852,6 +1887,7 @@ show_packet(labels=True)
 
 # COMMAND ----------
 
+# DBTITLE 1,4.5 💬 Ask Genie
 ask("How many documents of each type did we receive, by line of business?")
 
 # COMMAND ----------
@@ -1868,6 +1904,7 @@ ask("How many documents of each type did we receive, by line of business?")
 
 # COMMAND ----------
 
+# DBTITLE 1,5.1 Extraction by task and document type
 # MAGIC %sql
 # MAGIC -- The extract_* AI Function tasks' output tables: document_id, response (fields with value + confidence_score), error
 # MAGIC SELECT task, d.doc_type, count(*) AS documents, count_if(nullif(e.error::STRING, '') IS NOT NULL) AS errors
@@ -1880,6 +1917,7 @@ ask("How many documents of each type did we receive, by line of business?")
 
 # COMMAND ----------
 
+# DBTITLE 1,5.2 One packet after extraction — every document's fields side by side
 # MAGIC %sql
 # MAGIC -- The loan file with the most documents: everything ai_extract read from it
 # MAGIC SELECT d.doc_seq, d.doc_type,
@@ -1891,6 +1929,7 @@ ask("How many documents of each type did we receive, by line of business?")
 
 # COMMAND ----------
 
+# DBTITLE 1,5.3 Low-confidence fields (route to a human, don't trust blindly)
 # MAGIC %sql
 # MAGIC SELECT doc_type, field_name, count(*) AS extracted, count_if(field_value IS NULL) AS not_found,
 # MAGIC        round(avg(confidence), 3) AS avg_confidence, count_if(confidence < 0.8) AS below_0_8
@@ -1906,6 +1945,7 @@ ask("How many documents of each type did we receive, by line of business?")
 
 # COMMAND ----------
 
+# DBTITLE 1,5.4 💬 Ask Genie
 ask("For each loan packet, show the loan number, the W-2 wages and the appraised value we extracted from the documents.")
 
 # COMMAND ----------
@@ -1925,6 +1965,7 @@ ask("For each loan packet, show the loan number, the W-2 wages and the appraised
 
 # COMMAND ----------
 
+# DBTITLE 1,6.1 Today's packets arrive in the inbox
 landed_today = land_packets([today], PACKETS_PER_DAY, seq=today.toordinal() * PACKETS_PER_DAY)
 refresh_inbox_view()
 print(f"Landed {len(landed_today)} new packets for {today}")
@@ -1933,10 +1974,12 @@ if landed_today:
 
 # COMMAND ----------
 
+# DBTITLE 1,6.2 Run the daily Job — the same DAG
 DAILY_RUN_ID = run_pipeline()
 
 # COMMAND ----------
 
+# DBTITLE 1,6.3 Backfill vs daily — what each Job run processed
 # Every run of the Job, with the rows its AI Function tasks processed
 runs = []
 for r in w.jobs.list_runs(job_id=get_job_id(), expand_tasks=True, limit=10):
@@ -1979,6 +2022,7 @@ display(spark.createDataFrame(runs, "job_run_id long, result string, minutes dou
 
 # COMMAND ----------
 
+# DBTITLE 1,7.1 Reconciliation rules, required documents & normalizing functions
 # MAGIC %sql
 # MAGIC -- Normalizing functions, governed in Unity Catalog
 # MAGIC CREATE OR REPLACE FUNCTION norm_name(x STRING) RETURNS STRING
@@ -2085,6 +2129,7 @@ display(spark.createDataFrame(runs, "job_run_id long, result string, minutes dou
 
 # COMMAND ----------
 
+# DBTITLE 1,7.2 Reconcile every extracted field against the system of record
 # MAGIC %sql
 # MAGIC CREATE OR REPLACE TABLE recon_results COMMENT 'Every document field reconciled against the system of record' AS
 # MAGIC WITH fields AS (
@@ -2144,6 +2189,7 @@ display(spark.createDataFrame(runs, "job_run_id long, result string, minutes dou
 
 # COMMAND ----------
 
+# DBTITLE 1,7.3 Every mismatch the rules found
 # MAGIC %sql
 # MAGIC -- Strict rules flag real problems — and some that only look like problems (nicknames, legal-name variants, Ave vs Avenue).
 # MAGIC -- Sorting the two apart is step 5's job.
@@ -2161,6 +2207,7 @@ display(spark.createDataFrame(runs, "job_run_id long, result string, minutes dou
 
 # COMMAND ----------
 
+# DBTITLE 1,7.4 💬 Ask Genie
 ask("Which document types and fields have the most mismatches against the system of record?")
 
 # COMMAND ----------
@@ -2190,6 +2237,7 @@ ask("Which document types and fields have the most mismatches against the system
 
 # COMMAND ----------
 
+# DBTITLE 1,8.1 Decide new exceptions with ai_decide
 # MAGIC %sql
 # MAGIC -- ai_decide output, cached by the hash of the facts it was given (incremental, like the Job's AI tables)
 # MAGIC CREATE TABLE IF NOT EXISTS exception_decisions (
@@ -2245,6 +2293,7 @@ ask("Which document types and fields have the most mismatches against the system
 
 # COMMAND ----------
 
+# DBTITLE 1,8.2 Exceptions with the ai_decide verdict
 # MAGIC %sql
 # MAGIC CREATE OR REPLACE TABLE exceptions COMMENT 'Every non-matching recon result with the ai_decide verdict' AS
 # MAGIC SELECT r.exception_id, r.packet_id, r.received_date, r.line_of_business, r.record_key, r.document_id, r.doc_type, r.field_name,
@@ -2266,6 +2315,7 @@ ask("Which document types and fields have the most mismatches against the system
 
 # COMMAND ----------
 
+# DBTITLE 1,8.3 Packet decision: straight-through, review or hold
 # MAGIC %sql
 # MAGIC CREATE OR REPLACE TABLE packet_status COMMENT 'One row per packet: STRAIGHT_THROUGH / REVIEW / HOLD with reasons and exposure' AS
 # MAGIC WITH checks AS (
@@ -2307,6 +2357,7 @@ ask("Which document types and fields have the most mismatches against the system
 
 # COMMAND ----------
 
+# DBTITLE 1,8.4 Work queue — holds first, then reviews
 # MAGIC %sql
 # MAGIC SELECT packet_decision, packet_id, received_date, line_of_business, record_key,
 # MAGIC        format_number(exposure_usd, 0) AS exposure_usd, round(max_fraud_probability, 2) AS fraud_probability,
@@ -2323,6 +2374,7 @@ ask("Which document types and fields have the most mismatches against the system
 
 # COMMAND ----------
 
+# DBTITLE 1,8.5 How good is it? Score against the answer key
 # MAGIC %sql
 # MAGIC -- Synthetic data only: did we catch every planted problem, and did we wave through the harmless look-alikes?
 # MAGIC WITH k AS (SELECT * FROM answer_key_issues WHERE packet_id IN (SELECT packet_id FROM packet_status)),
@@ -2348,6 +2400,7 @@ ask("Which document types and fields have the most mismatches against the system
 
 # COMMAND ----------
 
+# DBTITLE 1,8.6 Unplanted exceptions (false alarms that reached a human)
 # MAGIC %sql
 # MAGIC SELECT e.packet_id, e.doc_type, e.field_name, e.field_value, e.system_value, e.action, e.action_confidence
 # MAGIC FROM exceptions e
@@ -2364,6 +2417,7 @@ ask("Which document types and fields have the most mismatches against the system
 
 # COMMAND ----------
 
+# DBTITLE 1,8.7 💬 Ask Genie
 ask("Which packets are on hold and why?", before=("The Job tasks plus sections 7–8 (parse → classify → extract → reconcile → decide)", 400))
 
 # COMMAND ----------
@@ -2379,6 +2433,7 @@ ask("Which packets are on hold and why?", before=("The Job tasks plus sections 7
 
 # COMMAND ----------
 
+# DBTITLE 1,9.1 Executive summary — operations & risk
 # MAGIC %sql
 # MAGIC SELECT area, metric, value FROM (
 # MAGIC             SELECT 1 AS n, 'Throughput' AS area, 'Packets processed' AS metric, format_number(count(*), 0) AS value FROM packet_status
@@ -2405,6 +2460,7 @@ ask("Which packets are on hold and why?", before=("The Job tasks plus sections 7
 
 # COMMAND ----------
 
+# DBTITLE 1,9.2 Pipeline tables in Unity Catalog
 show_uc_cards(title="Document intelligence pipeline — from inbox to decision")
 
 # COMMAND ----------
@@ -2415,6 +2471,7 @@ show_uc_cards(title="Document intelligence pipeline — from inbox to decision")
 
 # COMMAND ----------
 
+# DBTITLE 1,10.1 💬 Ask Genie your own question
 question = dbutils.widgets.get("custom_question").strip() or dbutils.widgets.get("question")
 ask(question)
 

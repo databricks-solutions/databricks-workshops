@@ -66,14 +66,17 @@
 
 # COMMAND ----------
 
+# DBTITLE 1,S.0 Install the libraries for the MLflow steps
 # MAGIC %pip install -q --upgrade databricks-feature-engineering "mlflow[databricks]>=3.9" "scikit-learn>=1.5" shap faker "databricks-sdk>=0.70"
 
 # COMMAND ----------
 
+# DBTITLE 1,S.0b Restart Python so the new libraries load
 dbutils.library.restartPython()
 
 # COMMAND ----------
 
+# DBTITLE 1,S.1 Create the widgets (parameters)
 # Widgets — they appear in the bar at the top of the notebook, or in the left-hand Parameters panel
 GENIE_QUESTIONS = [
     "Show me everything about Acme.",
@@ -95,6 +98,7 @@ dbutils.widgets.text("custom_question", "", "8. ...or type your own Genie questi
 
 # COMMAND ----------
 
+# DBTITLE 1,S.2 Create the catalog, schema & crm_export volume → session variables
 # Changed a widget? Re-run this cell (S.2) and the helpers (S.3), then the cells you want to refresh.
 cat = dbutils.widgets.get("catalog").strip() or "workspace"
 sch = dbutils.widgets.get("schema").strip() or "v2v_sales"
@@ -138,6 +142,7 @@ display(spark.sql("""SELECT current_catalog() AS catalog, current_schema() AS sc
 
 # COMMAND ----------
 
+# DBTITLE 1,S.3 Helper functions — Unity Catalog links, SQL warehouse runner, Genie, MLflow, dashboard
 import json, time, uuid, html, re
 import mlflow
 import pandas as pd
@@ -572,6 +577,7 @@ displayHTML(button(f"Open {CATALOG}.{SCHEMA} in Unity Catalog", uc_url(CATALOG, 
 
 # COMMAND ----------
 
+# DBTITLE 1,0.1 Generate the Salesforce export, billing, product, support, NPS and renewal data
 # Start fresh: delete this notebook's job, its output table and the CRM export
 for j in _api("GET", "/api/2.2/jobs/list", query={"name": JOB_NAME}).get("jobs", []):
     _api("POST", "/api/2.2/jobs/delete", body={"job_id": j["job_id"]})
@@ -955,6 +961,7 @@ displayHTML(f'<div style="{FONT};font-size:14px">✓ Salesforce export written t
 
 # COMMAND ----------
 
+# DBTITLE 1,0.2 ai_gen writes the ticket descriptions and the NPS comments
 # MAGIC %sql
 # MAGIC -- One description per ticket, written by ai_gen from its (hidden) theme, product and severity
 # MAGIC MERGE INTO support_tickets t
@@ -991,6 +998,7 @@ displayHTML(f'<div style="{FONT};font-size:14px">✓ Salesforce export written t
 
 # COMMAND ----------
 
+# DBTITLE 1,0.3 Check row counts
 # MAGIC %sql
 # MAGIC SELECT 'billing' AS table_name, count(*) AS row_count FROM billing UNION ALL
 # MAGIC SELECT 'support_tickets', count(*) FROM support_tickets UNION ALL
@@ -1001,12 +1009,14 @@ displayHTML(f'<div style="{FONT};font-size:14px">✓ Salesforce export written t
 
 # COMMAND ----------
 
+# DBTITLE 1,0.4 The answer key — what MLflow scores against in steps 1.7 and 3.7
 # MAGIC %sql
 # MAGIC SELECT use_case, anomaly_type, count(*) AS records, any_value(detail) AS example
 # MAGIC FROM ground_truth GROUP BY ALL ORDER BY use_case, anomaly_type;
 
 # COMMAND ----------
 
+# DBTITLE 1,0.5 Add table and column comments
 COLUMN_COMMENTS = {
     ("billing", "billing_account_id"): "Billing system's own account ID (not the CRM account_id)", ("billing", "month"): "Month-end date",
     ("billing", "products"): "Products billed that month", ("billing", "bill_to_email"): "Where invoices are sent; often the customer's own domain, sometimes an outsourced payables provider; can be missing", ("billing", "days_late"): "Days the invoice was paid after its due date",
@@ -1031,6 +1041,7 @@ print("✓ Comments applied")
 
 # COMMAND ----------
 
+# DBTITLE 1,0.6 Source tables & CRM export volume in Unity Catalog
 show_uc_cards(roles={"Bronze · source", "Answer key"}, volume="crm_export")
 
 # COMMAND ----------
@@ -1041,6 +1052,7 @@ show_uc_cards(roles={"Bronze · source", "Answer key"}, volume="crm_export")
 
 # COMMAND ----------
 
+# DBTITLE 1,0.7 Create the ticket-classification job and start the backfill (no waiting)
 TICKET_LABELS = {
     "billing": "Invoices, charges, seats billed, renewal quotes, refunds or payment questions",
     "outage": "The service is down, slow, failing or returning errors",
@@ -1073,6 +1085,7 @@ displayHTML(f"""<div style="{FONT};font-size:14px">Ticket classification started
 
 # COMMAND ----------
 
+# DBTITLE 1,0.8 Create (or reuse) the Genie agent
 GENIE_TITLE = f"Sales Genie — accounts, leads & renewals ({SCHEMA})"
 GENIE_INSTRUCTIONS = f"""This agent answers account, lead and renewal questions for Halcyon Group's sales team.
 - Accounts: {fq('customer_360')} has ONE row per master account (account_name, owner, segment, industry, revenue, usage, seats, tickets, NPS, products owned / not owned, account_brief). Match account names with ILIKE '%name%' — "Acme" means account_name ILIKE '%acme%'.
@@ -1101,6 +1114,7 @@ displayHTML(button("Open the Genie agent", GENIE_URL) + button(f"Open {CATALOG}.
 
 # COMMAND ----------
 
+# DBTITLE 1,0.9 💬 Ask Genie
 ask("How much ARR renews in each of the next three quarters?")
 
 # COMMAND ----------
@@ -1113,7 +1127,9 @@ ask("How much ARR renews in each of the next three quarters?")
 
 # MAGIC %md
 # MAGIC ### 0.11 Bring your own data
-# MAGIC Everything after section 0 starts from these tables (the `ground_truth` answer key is only used by the MLflow checks in steps 1.7 and 3.7). To run on real data, skip steps 0.1–0.4 and point the names at your own tables with views — except `support_tickets`, which must be a **table with change data feed on**, because the classification task reads it incrementally (and step 1.8 appends to it). Minimum columns:
+# MAGIC Everything after section 0 starts from these tables (the `ground_truth` answer key is only used by the MLflow checks in steps 1.7 and 3.7, which score against the synthetic data: skip those two cells, or load your own known matches and renewal outcomes into a `ground_truth` table with the same columns). To run on real data, skip steps 0.1–0.4 and point the names at your own tables with views — except `support_tickets`, which must be a **table with change data feed on**, because the classification task reads it incrementally (and step 1.8 appends to it). Minimum columns:
+# MAGIC
+# MAGIC > **Where do the views go?** Create them in the schema set by the **`catalog` / `schema`** widgets (step S.2): every cell reads and writes there by table name. Then run the notebook **one section at a time from section 1**. **Run all** would re-run the generator steps in section 0 and replace your views with synthetic tables.
 # MAGIC
 # MAGIC | Table | Required columns | Typical source |
 # MAGIC |---|---|---|
@@ -1122,6 +1138,7 @@ ask("How much ARR renews in each of the next three quarters?")
 # MAGIC | `billing` | `billing_account_id, billing_account_name, bill_to_email, month, revenue, products, seats_purchased, days_late` | Zuora, Stripe, NetSuite, SAP |
 # MAGIC | `support_tickets` | `ticket_id, requester_email, severity, opened, closed, description` (change data feed on) | Zendesk, ServiceNow, Salesforce Service Cloud |
 # MAGIC | `product_events`, `nps_surveys`, `contract_renewals` | `account_id, user_id, event, timestamp` / `account_id, date, score, comment` / `account_id, renewal_date, arr, renewed_arr` | Product analytics (Segment, Amplitude), Qualtrics / Medallia, CPQ |
+# MAGIC | `ground_truth` *(optional, only for the MLflow checks in steps 1.7 and 3.7)* | `use_case, anomaly_type, entity_type, entity_id, true_value, detail`. Rows the checks read, by `anomaly_type`: `billing_mapping` / `ticket_mapping` / `crm_duplicate` (`entity_id` = the billing account, ticket or duplicate CRM ID; `true_value` = the right master `account_id`; for tickets, `detail` = the true theme). CRM accounts not listed as duplicates are expected to stay their own master. `usage_falling_nps_healthy` (`entity_id` = an `account_id` you know is quietly declining) | Data stewards' confirmed matches (an MDM or Salesforce merge log), customer success's known at-risk accounts |
 # MAGIC
 # MAGIC ```sql
 # MAGIC -- Example: point the notebook at your Zendesk tickets
@@ -1129,6 +1146,16 @@ ask("How much ARR renews in each of the next three quarters?")
 # MAGIC SELECT CAST(id AS STRING) AS ticket_id, requester.email AS requester_email, priority AS severity,
 # MAGIC        created_at AS opened, solved_at AS closed, description
 # MAGIC FROM my_catalog.zendesk.tickets;
+# MAGIC ```
+# MAGIC
+# MAGIC **Your own answer key (optional).** The checks in steps 1.7 and 3.7 read a table named `ground_truth`. Create it as a view over the outcomes you already know, with the columns and codes in the last row above. Use the same IDs as your other views:
+# MAGIC
+# MAGIC ```sql
+# MAGIC -- Example: your data stewards' confirmed billing-to-CRM matches, as the answer key for step 1.7
+# MAGIC CREATE OR REPLACE VIEW ground_truth AS
+# MAGIC SELECT 'Customer 360' AS use_case, 'billing_mapping' AS anomaly_type, 'billing' AS entity_type,
+# MAGIC        billing_account_id AS entity_id, crm_account_id AS true_value, 'steward-confirmed' AS detail
+# MAGIC FROM my_catalog.mdm.confirmed_matches;
 # MAGIC ```
 
 # COMMAND ----------
@@ -1148,6 +1175,7 @@ ask("How much ARR renews in each of the next three quarters?")
 
 # COMMAND ----------
 
+# DBTITLE 1,1.1 Ingest the Salesforce export — read_files on the CSV files (bronze)
 # With a live Salesforce org, Lakeflow Connect for Salesforce lands these objects as tables incrementally (no code).
 # Here they come from the CSV export in the crm_export volume.
 LOADS = {
@@ -1184,6 +1212,7 @@ UNION ALL SELECT 'engagement', count(*), NULL FROM engagement UNION ALL SELECT '
 
 # COMMAND ----------
 
+# DBTITLE 1,1.2a Candidate pairs scored with ai_similarity
 # MAGIC %sql
 # MAGIC CREATE OR REPLACE TABLE match_pairs COMMENT 'Candidate record pairs (shared first word or a shared domain) scored with ai_similarity' AS
 # MAGIC WITH norm AS (
@@ -1219,6 +1248,7 @@ UNION ALL SELECT 'engagement', count(*), NULL FROM engagement UNION ALL SELECT '
 
 # COMMAND ----------
 
+# DBTITLE 1,1.2b ai_classify the borderline pairs — same company or different company?
 # MAGIC %sql
 # MAGIC CREATE OR REPLACE TABLE match_candidates AS
 # MAGIC WITH dom AS (
@@ -1262,6 +1292,7 @@ UNION ALL SELECT 'engagement', count(*), NULL FROM engagement UNION ALL SELECT '
 
 # COMMAND ----------
 
+# DBTITLE 1,1.2c Write account_xref — every record → one master account_id
 # MAGIC %sql
 # MAGIC CREATE OR REPLACE TABLE account_xref AS
 # MAGIC WITH contacts AS (SELECT account_id, count(*) AS n FROM crm_contacts GROUP BY ALL),
@@ -1305,6 +1336,7 @@ UNION ALL SELECT 'engagement', count(*), NULL FROM engagement UNION ALL SELECT '
 
 # COMMAND ----------
 
+# DBTITLE 1,1.2d Every name Acme goes by
 # MAGIC %sql
 # MAGIC SELECT x.source_system, x.source_id, x.source_name, x.master_account_id, x.match_method, round(x.score, 3) AS score
 # MAGIC FROM account_xref x
@@ -1320,6 +1352,7 @@ UNION ALL SELECT 'engagement', count(*), NULL FROM engagement UNION ALL SELECT '
 
 # COMMAND ----------
 
+# DBTITLE 1,1.3 ai_enrich fills industry, segment and HQ region (with rationale)
 # MAGIC %sql
 # MAGIC CREATE OR REPLACE TABLE account_enrichment AS
 # MAGIC SELECT account_id, name, website_domain, enriched,
@@ -1352,11 +1385,13 @@ UNION ALL SELECT 'engagement', count(*), NULL FROM engagement UNION ALL SELECT '
 
 # COMMAND ----------
 
+# DBTITLE 1,1.4a The ai_classify AI Function task — and wait for the backfill
 show_task(classify_task, "Classification", "Classifies every new or changed support ticket into billing, outage, feature request or onboarding.")
 backfill = wait_for_run(BACKFILL["run_id"], "one-time backfill")
 
 # COMMAND ----------
 
+# DBTITLE 1,1.4b Tickets with their master account and theme; NPS sentiment
 # MAGIC %sql
 # MAGIC CREATE OR REPLACE TABLE tickets_resolved AS
 # MAGIC SELECT t.ticket_id, x.master_account_id, t.requester_email, t.severity, t.opened, t.closed, t.description,
@@ -1386,6 +1421,7 @@ backfill = wait_for_run(BACKFILL["run_id"], "one-time backfill")
 
 # COMMAND ----------
 
+# DBTITLE 1,1.5 Build customer_360 (with an ai_summarize account brief)
 # MAGIC %sql
 # MAGIC CREATE OR REPLACE TABLE account_weekly_usage AS
 # MAGIC SELECT account_id, CAST(date_trunc('WEEK', timestamp) AS DATE) AS week_start, count(DISTINCT user_id) AS active_users
@@ -1452,6 +1488,7 @@ backfill = wait_for_run(BACKFILL["run_id"], "one-time backfill")
 
 # COMMAND ----------
 
+# DBTITLE 1,1.6 Everything about Acme
 # MAGIC %sql
 # MAGIC SELECT account_name, owner, segment, industry, revenue_12m, revenue_trend_pct, seats_purchased, active_users, seat_utilization, usage_trend_pct,
 # MAGIC        tickets_90d, ticket_themes, latest_nps, products_owned, products_not_owned, billing_accounts, next_renewal_date, account_brief
@@ -1465,6 +1502,9 @@ backfill = wait_for_run(BACKFILL["run_id"], "one-time backfill")
 
 # COMMAND ----------
 
+# DBTITLE 1,1.7 MLflow — identity-resolution precision / recall by match method (UC evaluation dataset + mlflow.genai.evaluate)
+# Answer key: reads ground_truth (anomaly_type 'billing_mapping', 'crm_duplicate', 'ticket_mapping': each record's true master account).
+# Bring your own data? Create a ground_truth view over the outcomes you know (step 0.11), or skip this cell.
 import mlflow, pandas as pd
 from mlflow.genai.scorers import scorer
 pairs = spark.sql("""
@@ -1537,6 +1577,7 @@ print(f"Ticket themes (ai_classify task): {100 * th:.1f}% match the theme each t
 
 # COMMAND ----------
 
+# DBTITLE 1,1.8 New tickets arrive — run the scheduled job
 before = spark.table("ticket_classifications").count()
 spark.sql("""
 INSERT INTO support_tickets
@@ -1585,10 +1626,12 @@ display(spark.sql("""SELECT t.ticket_id, t.severity, c.response:response[0]:valu
 
 # COMMAND ----------
 
+# DBTITLE 1,1.9 💬 Ask Genie
 ask("Show me everything about Acme.", before=("Section 1 (identity resolution and customer_360)", 160))
 
 # COMMAND ----------
 
+# DBTITLE 1,1.10 💬 Ask Genie
 ask("Which accounts grew usage but not spend?")
 
 # COMMAND ----------
@@ -1617,6 +1660,7 @@ ask("Which accounts grew usage but not spend?")
 
 # COMMAND ----------
 
+# DBTITLE 1,2.1 Engineer lead features — feature source + a separate labels table
 # MAGIC %sql
 # MAGIC -- Features (no labels): one row per lead. Step 2.2 turns this into a governed feature table with primary key lead_id.
 # MAGIC CREATE OR REPLACE TEMP VIEW lead_feature_source AS
@@ -1639,6 +1683,7 @@ ask("Which accounts grew usage but not spend?")
 
 # COMMAND ----------
 
+# DBTITLE 1,2.2 Feature table + training set → train, log with fe.log_model, register in Unity Catalog as @champion
 import mlflow, numpy as np, pandas as pd
 from databricks.feature_engineering import FeatureEngineeringClient, FeatureLookup
 from sklearn.base import BaseEstimator, ClassifierMixin
@@ -1723,6 +1768,7 @@ displayHTML(button("Open the model in Unity Catalog", f"{HOST}/explore/data/mode
 
 # COMMAND ----------
 
+# DBTITLE 1,2.3 Batch-score open leads from @champion — probability, decile and top 3 SHAP reasons
 import shap
 # fe.score_batch looks the features up from the feature table by lead_id — the same path a nightly job (or serving) uses
 open_ids = labels.filter("split = 'open'").select("lead_id")
@@ -1768,6 +1814,7 @@ print(f"Scored {len(scores)} open leads with {LEAD_MODEL}@champion (v{LEAD_MODEL
 
 # COMMAND ----------
 
+# DBTITLE 1,2.3b ai_gen turns the SHAP reasons into a one-line rep talking point
 # MAGIC %sql
 # MAGIC MERGE INTO lead_scores s
 # MAGIC USING (
@@ -1784,6 +1831,7 @@ print(f"Scored {len(scores)} open leads with {LEAD_MODEL}@champion (v{LEAD_MODEL
 
 # COMMAND ----------
 
+# DBTITLE 1,2.3c Win rate by score decile (hold-out)
 # MAGIC %sql
 # MAGIC -- Win rate by score decile — does the score rank leads the way reps experience them?
 # MAGIC SELECT score_decile, count(*) AS leads, round(avg(CAST(converted AS INT)) * 100, 1) AS conversion_rate_pct,
@@ -1805,6 +1853,7 @@ print(f"Scored {len(scores)} open leads with {LEAD_MODEL}@champion (v{LEAD_MODEL
 
 # COMMAND ----------
 
+# DBTITLE 1,2.4 ai_predict_class on the same features and hold-out
 # MAGIC %sql
 # MAGIC CREATE OR REPLACE TABLE lead_predict_class COMMENT 'ai_predict_class conversion probability on the hold-out leads' AS
 # MAGIC SELECT lead_id, actual_converted,
@@ -1826,6 +1875,7 @@ print(f"Scored {len(scores)} open leads with {LEAD_MODEL}@champion (v{LEAD_MODEL
 
 # COMMAND ----------
 
+# DBTITLE 1,2.5 MLflow — AUC and top-decile lift, @champion vs ai_predict_class
 pc = spark.table("lead_predict_class").toPandas()
 AUC_PC, LIFT_PC = roc_auc_score(pc.actual_converted.astype(int), pc.conversion_probability), lift_top_decile(pc.actual_converted, pc.conversion_probability)
 experiment()
@@ -1842,6 +1892,7 @@ print(f"Hold-out AUC: @champion {AUC_MLFLOW:.3f} vs ai_predict_class {AUC_PC:.3f
 
 # COMMAND ----------
 
+# DBTITLE 1,2.6 Act — write scores back to CRM and draft outreach for the top 20
 # MAGIC %sql
 # MAGIC -- Reverse-ETL stub: the rows a sync (e.g. a Lakeflow Job calling the Salesforce API, or a reverse-ETL partner) pushes to Lead.Score__c
 # MAGIC CREATE OR REPLACE TABLE crm_lead_writeback AS
@@ -1867,10 +1918,12 @@ print(f"Hold-out AUC: @champion {AUC_MLFLOW:.3f} vs ai_predict_class {AUC_PC:.3f
 
 # COMMAND ----------
 
+# DBTITLE 1,2.7 💬 Ask Genie
 ask("Who are the top 20 leads this week, and why?")
 
 # COMMAND ----------
 
+# DBTITLE 1,2.8 💬 Ask Genie
 ask("What's the win rate by score decile?")
 
 # COMMAND ----------
@@ -1895,6 +1948,7 @@ ask("What's the win rate by score decile?")
 
 # COMMAND ----------
 
+# DBTITLE 1,3.1 Labels — churned and expanded, one row per account per renewal
 # MAGIC %sql
 # MAGIC CREATE OR REPLACE TEMP VIEW renewal_labels AS
 # MAGIC WITH bm AS (   -- billing by master account and month (through account_xref)
@@ -1920,6 +1974,7 @@ ask("What's the win rate by score decile?")
 
 # COMMAND ----------
 
+# DBTITLE 1,3.2 Features as of 90 days before each renewal (silver renewal_features)
 # MAGIC %sql
 # MAGIC CREATE OR REPLACE TABLE renewal_features AS
 # MAGIC WITH base AS (
@@ -1973,6 +2028,7 @@ ask("What's the win rate by score decile?")
 
 # COMMAND ----------
 
+# DBTITLE 1,3.3 ai_predict_class — churned, then expanded
 # MAGIC %sql
 # MAGIC CREATE OR REPLACE TABLE churn_predictions AS
 # MAGIC SELECT account_id, renewal_date, split, actual AS actual_churned, churned_prediction,
@@ -2025,6 +2081,7 @@ ask("What's the win rate by score decile?")
 
 # COMMAND ----------
 
+# DBTITLE 1,3.4 Run ai_detect_anomalies on weekly active users (SQL warehouse)
 run_on_sql_warehouse(r"""
 BEGIN
   DECLARE EXIT HANDLER FOR SQLEXCEPTION
@@ -2076,6 +2133,7 @@ ORDER BY revenue_12m DESC"""))
 
 # COMMAND ----------
 
+# DBTITLE 1,3.5 ai_top_drivers — why is ARR at risk going up? (SQL warehouse)
 # ai_top_drivers runs on Databricks SQL — this cell sends the SQL below, exactly as written, to your SQL warehouse.
 run_on_sql_warehouse(r"""
 CREATE OR REPLACE TABLE arr_drivers_raw AS
@@ -2106,6 +2164,7 @@ FROM arr_drivers_raw;
 
 # COMMAND ----------
 
+# DBTITLE 1,3.5b What drives next quarter's ARR at risk
 # MAGIC %sql
 # MAGIC SELECT * FROM arr_drivers WHERE contributor <> 'all' ORDER BY change_usd DESC LIMIT 10;
 
@@ -2130,6 +2189,7 @@ FROM arr_drivers_raw;
 
 # COMMAND ----------
 
+# DBTITLE 1,3.6 Buckets + ai_gen next-best action → account_actions
 # MAGIC %sql
 # MAGIC CREATE OR REPLACE TABLE account_actions AS
 # MAGIC WITH drop_flag AS (
@@ -2173,6 +2233,7 @@ FROM arr_drivers_raw;
 
 # COMMAND ----------
 
+# DBTITLE 1,3.6b The Save list — next-best actions
 # MAGIC %sql
 # MAGIC SELECT account_name, owner, renewal_date, round(arr) AS arr, churn_probability, usage_drop_nps_healthy, next_best_action
 # MAGIC FROM account_actions WHERE bucket = 'Save' ORDER BY arr DESC LIMIT 15;
@@ -2187,6 +2248,10 @@ FROM arr_drivers_raw;
 
 # COMMAND ----------
 
+# DBTITLE 1,3.7 MLflow — churn and expansion hold-out AUC, precision and recall
+# Answer key: the hold-out AUC / precision / recall compare with actual renewal outcomes; only the usage-drop catch count
+# reads ground_truth (anomaly_type 'usage_falling_nps_healthy').
+# Bring your own data? Create a ground_truth view over the outcomes you know (step 0.11), or skip this cell.
 import matplotlib.pyplot as plt
 from sklearn.metrics import ConfusionMatrixDisplay, PrecisionRecallDisplay, RocCurveDisplay, precision_score
 ch = spark.sql("SELECT actual_churned AS y, churn_probability >= 0.10 AS yhat, churn_probability AS p FROM churn_predictions WHERE split = 'hold-out' AND actual_churned IS NOT NULL").toPandas()   # at the 10% risk threshold (step 3.6)
@@ -2226,14 +2291,17 @@ print(f"Usage falling, NPS healthy: step 3.4 caught {len(planted & caught)} of t
 
 # COMMAND ----------
 
+# DBTITLE 1,3.8 💬 Ask Genie
 ask("How much ARR is at risk next quarter, and which accounts are they?", before=("Section 3 (labels, features, predictions and buckets)", 131))
 
 # COMMAND ----------
 
+# DBTITLE 1,3.9 💬 Ask Genie
 ask("Which accounts are best for upsell?")
 
 # COMMAND ----------
 
+# DBTITLE 1,3.10 💬 Ask Genie
 ask("Why is ARR at risk going up?")
 
 # COMMAND ----------
@@ -2255,6 +2323,7 @@ ask("Why is ARR at risk going up?")
 
 # COMMAND ----------
 
+# DBTITLE 1,4.1 💬 Ask Genie
 ask("Which Enterprise accounts are in the Save bucket, who owns them, and what should each owner do this week?")
 
 # COMMAND ----------
@@ -2268,6 +2337,7 @@ ask("Which Enterprise accounts are in the Save bucket, who owns them, and what s
 
 # COMMAND ----------
 
+# DBTITLE 1,4.2 Build the one-page Sales dashboard
 DATASETS = {
     "accounts": f"""SELECT account_name, owner, segment, industry, revenue_12m, revenue_trend_pct, active_users, seat_utilization, usage_trend_pct,
                            tickets_90d, latest_nps, next_renewal_date FROM {fq('customer_360')}""",
@@ -2303,11 +2373,13 @@ displayHTML(button("Open the Sales dashboard", DASHBOARD_URL) + button("Open the
 
 # COMMAND ----------
 
+# DBTITLE 1,4.3 Everything you built, in Unity Catalog
 show_uc_cards(roles={"Feature table", "Silver", "Gold", "ai_similarity · ai_classify", "ai_enrich", "AI Function task", "ai_analyze_sentiment", "MLflow model",
                      "ai_gen", "ai_predict_class", "ai_detect_anomalies", "ai_top_drivers"}, title="Silver, gold, model and AI Function tables")
 
 # COMMAND ----------
 
+# DBTITLE 1,4.4 The trust layer — every MLflow run in this notebook
 runs = mlflow.search_runs(experiment_ids=[experiment().experiment_id], order_by=["start_time DESC"])
 cols = [c for c in runs.columns if c in ("metrics.precision_pct", "metrics.recall_pct", "metrics.ticket_theme_accuracy_pct", "metrics.holdout_auc",
                                          "metrics.holdout_top_decile_lift", "metrics.holdout_precision", "metrics.holdout_recall", "metrics.usage_drop_caught")]
@@ -2322,6 +2394,7 @@ displayHTML(button("Open the MLflow experiment", f"{HOST}/ml/experiments/{experi
 
 # COMMAND ----------
 
+# DBTITLE 1,5.1 Executive summary — the three sales plays
 # MAGIC %sql
 # MAGIC SELECT 'Customer 360' AS play, 'Master accounts (from CRM + billing + support records)' AS metric,
 # MAGIC        concat(count(DISTINCT master_account_id), ' (from ', count(*), ' records)') AS value FROM account_xref
@@ -2344,6 +2417,7 @@ displayHTML(button("Open the MLflow experiment", f"{HOST}/ml/experiments/{experi
 
 # COMMAND ----------
 
+# DBTITLE 1,6.1 💬 Ask Genie your own question
 question = dbutils.widgets.get("custom_question").strip() or dbutils.widgets.get("question")
 ask(question)
 

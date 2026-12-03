@@ -21,3 +21,11 @@ resources:
       name: hls
       catalog_name: ${var.catalog}
       comment: Healthcare notebook (patient demand, workforce and claims intelligence). Synthetic data.
+    v2v_mfg_demand:
+      name: mfg_demand
+      catalog_name: ${var.catalog}
+      comment: Manufacturing notebook (demand forecasting and replenishment). Synthetic data.
+    v2v_mfg_maintenance:
+      name: mfg_maintenance
+      catalog_name: ${var.catalog}
+      comment: Manufacturing notebook (equipment failure, sensor anomaly, scrap and downtime prediction). Synthetic data.
