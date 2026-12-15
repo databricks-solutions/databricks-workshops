@@ -91,18 +91,33 @@ dbutils.widgets.text("run_label", "notebook", "7. Run label (set by the job)")
 
 # COMMAND ----------
 
-# DBTITLE 1,S.2 Apply widget values → session variables, schema & inbox volume
+# DBTITLE 1,S.2 Create the catalog & schema (falls back to the current catalog)
+# ▶ DAILY JOB · every task
+# Changed a widget? Re-run this cell (S.2), S.2b and the helpers (S.3), then the cells you want to refresh.
+cat = dbutils.widgets.get("catalog").strip() or "workspace"
+sch = dbutils.widgets.get("schema").strip() or "v2v_mfg_doc_intel"
+if spark.sql(f"SHOW CATALOGS LIKE '{cat}'").count() == 0:   # an existing catalog is used as-is; only a missing one is created
+    try:
+        spark.sql(f"CREATE CATALOG `{cat}` COMMENT 'V2V workshop demos (synthetic data)'")
+    except Exception as e:
+        fallback = spark.sql("SELECT current_catalog()").first()[0]
+        print(f"⚠️ Catalog '{cat}' doesn't exist and you can't create it — using the current catalog '{fallback}' instead.")
+        cat = fallback
+spark.sql(f"CREATE SCHEMA IF NOT EXISTS `{cat}`.`{sch}` COMMENT 'Manufacturing: order, invoice and engineering document intelligence (synthetic data)'")
+spark.sql(f"USE `{cat}`.`{sch}`")
+
+# COMMAND ----------
+
+# DBTITLE 1,S.2b Apply widget values → session variables & inbox volume
 # MAGIC %sql
 # MAGIC -- ▶ DAILY JOB · every task
 # MAGIC -- Turn the widgets into session variables (with safe defaults if a widget is left blank).
-# MAGIC -- Changed a widget? Re-run this cell (S.2) and the helpers (S.3), then the cells you want to refresh.
-# MAGIC DECLARE OR REPLACE VARIABLE target_catalog       STRING DEFAULT coalesce(nullif(:catalog, ''), 'workspace');
-# MAGIC DECLARE OR REPLACE VARIABLE target_schema        STRING DEFAULT coalesce(nullif(:schema, ''), 'v2v_mfg_doc_intel');
+# MAGIC -- Changed a widget? Re-run S.2, this cell (S.2b) and the helpers (S.3), then the cells you want to refresh.
+# MAGIC DECLARE OR REPLACE VARIABLE target_catalog       STRING DEFAULT current_catalog();   -- set by S.2 (may be the fallback catalog)
+# MAGIC DECLARE OR REPLACE VARIABLE target_schema        STRING DEFAULT current_schema();
 # MAGIC DECLARE OR REPLACE VARIABLE price_tolerance_pct  DOUBLE DEFAULT CAST(coalesce(nullif(:price_tolerance_pct, ''), '2') AS DOUBLE);
 # MAGIC DECLARE OR REPLACE VARIABLE confidence_threshold DOUBLE DEFAULT CAST(coalesce(nullif(:confidence_threshold, ''), '0.90') AS DOUBLE);
 # MAGIC DECLARE OR REPLACE VARIABLE run_label            STRING DEFAULT coalesce(nullif(:run_label, ''), 'notebook');
-# MAGIC
-# MAGIC USE IDENTIFIER(target_catalog || '.' || target_schema);
 # MAGIC
 # MAGIC CREATE VOLUME IF NOT EXISTS inbox
 # MAGIC COMMENT 'Landing zone for email attachments: customer POs, supplier invoices, data sheets, CoCs / inspection reports, ECNs';

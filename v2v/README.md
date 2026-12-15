@@ -25,7 +25,7 @@ This directory contains the assets for the Vibe-to-Value (V2V) workshop.
 | `predictive_maintenance_manufacturing.py` | Manufacturing notebook (Equipment Failure, Sensor Anomaly, Scrap & Downtime Prediction). It scores failure risk for each asset and scrap risk for each production run, flags abnormal sensor readings, forecasts downtime, and explains what drives quality changes. All steps use Databricks AI Functions in SQL. MLflow checks every prediction. Genie and an AI/BI dashboard show the results. |
 | `patient_demand_claims_healthcare.py` | Healthcare notebook (Patient Demand, Workforce & Claims Intelligence). It forecasts patient demand, predicts no-shows, finds staffing gaps, and predicts claim denials. All steps use Databricks AI Functions in SQL. Genie answers questions on the results. |
 
-All industry notebooks are Databricks source-format notebooks. Each notebook starts with a setup section. Widgets in that section set the catalog and schema for the demo tables. The notebooks do not create catalogs or schemas.
+All industry notebooks are Databricks source-format notebooks. Each notebook starts with a setup section. Widgets in that section set the catalog and schema for the demo tables. If the schema does not exist, the notebook creates it. If the catalog does not exist, the notebook tries to create it; if you can't create catalogs, it prints a warning and uses your current catalog instead.
 
 ## Tear down
 

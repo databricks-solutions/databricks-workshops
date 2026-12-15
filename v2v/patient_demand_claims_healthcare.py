@@ -84,17 +84,31 @@ dbutils.widgets.text("custom_question", "", "7. ...or type your own Genie questi
 
 # COMMAND ----------
 
-# DBTITLE 1,S.2 Apply widget values → session variables & schema
+# DBTITLE 1,S.2 Create the catalog & schema (falls back to the current catalog)
+# Changed a widget? Re-run this cell (S.2), S.2b and the helpers (S.3), then the cells you want to refresh.
+cat = dbutils.widgets.get("catalog").strip() or "workspace"
+sch = dbutils.widgets.get("schema").strip() or "v2v_hls"
+if spark.sql(f"SHOW CATALOGS LIKE '{cat}'").count() == 0:   # an existing catalog is used as-is; only a missing one is created
+    try:
+        spark.sql(f"CREATE CATALOG `{cat}` COMMENT 'V2V workshop demos (synthetic data)'")
+    except Exception as e:
+        fallback = spark.sql("SELECT current_catalog()").first()[0]
+        print(f"⚠️ Catalog '{cat}' doesn't exist and you can't create it — using the current catalog '{fallback}' instead.")
+        cat = fallback
+spark.sql(f"CREATE SCHEMA IF NOT EXISTS `{cat}`.`{sch}` COMMENT 'Healthcare: patient demand, workforce and claims intelligence (synthetic data)'")
+spark.sql(f"USE `{cat}`.`{sch}`")
+
+# COMMAND ----------
+
+# DBTITLE 1,S.2b Apply widget values → session variables
 # MAGIC %sql
 # MAGIC -- Turn the widgets into session variables (with safe defaults if a widget is left blank).
-# MAGIC -- Changed a widget? Re-run this cell (S.2) and the helpers (S.3), then the cells you want to refresh.
-# MAGIC DECLARE OR REPLACE VARIABLE target_catalog    STRING DEFAULT coalesce(nullif(:catalog, ''), 'workspace');
-# MAGIC DECLARE OR REPLACE VARIABLE target_schema     STRING DEFAULT coalesce(nullif(:schema, ''), 'v2v_hls');
+# MAGIC -- Changed a widget? Re-run S.2, this cell (S.2b) and the helpers (S.3), then the cells you want to refresh.
+# MAGIC DECLARE OR REPLACE VARIABLE target_catalog    STRING DEFAULT current_catalog();   -- set by S.2 (may be the fallback catalog)
+# MAGIC DECLARE OR REPLACE VARIABLE target_schema     STRING DEFAULT current_schema();
 # MAGIC DECLARE OR REPLACE VARIABLE forecast_days     INT    DEFAULT CAST(coalesce(nullif(:forecast_days, ''), '28') AS INT);
 # MAGIC DECLARE OR REPLACE VARIABLE anomaly_threshold DOUBLE DEFAULT CAST(coalesce(nullif(:anomaly_threshold, ''), '0.95') AS DOUBLE);
 # MAGIC DECLARE OR REPLACE VARIABLE site_filter       STRING DEFAULT coalesce(nullif(:site, ''), 'All');
-# MAGIC
-# MAGIC USE IDENTIFIER(target_catalog || '.' || target_schema);
 # MAGIC
 # MAGIC SELECT current_catalog() AS catalog, current_schema() AS schema, forecast_days, anomaly_threshold, site_filter;
 
