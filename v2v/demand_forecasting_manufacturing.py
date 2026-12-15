@@ -104,6 +104,14 @@ dbutils.widgets.text("custom_question", "", "7. ...or type your own Genie questi
 # Changed a widget? Re-run this cell (S.2) and the helpers (S.3), then the cells you want to refresh.
 cat = dbutils.widgets.get("catalog").strip() or "workspace"
 sch = dbutils.widgets.get("schema").strip() or "v2v_mfg_demand"
+if spark.sql(f"SHOW CATALOGS LIKE '{cat}'").count() == 0:   # an existing catalog is used as-is; only a missing one is created
+    try:
+        spark.sql(f"CREATE CATALOG `{cat}` COMMENT 'V2V workshop demos (synthetic data)'")
+    except Exception as e:
+        fallback = spark.sql("SELECT current_catalog()").first()[0]
+        print(f"⚠️ Catalog '{cat}' doesn't exist and you can't create it — using the current catalog '{fallback}' instead.")
+        cat = fallback
+spark.sql(f"CREATE SCHEMA IF NOT EXISTS `{cat}`.`{sch}` COMMENT 'Demand forecasting & replenishment for manufacturing (synthetic data)'")
 spark.sql(f"USE `{cat}`.`{sch}`")
 
 num = lambda name, default: float(dbutils.widgets.get(name) or default)
