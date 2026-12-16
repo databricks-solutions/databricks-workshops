@@ -1,0 +1,2435 @@
+{
+  "datasets": [
+    {
+      "name": "kpi",
+      "displayName": "KPIs (last 30 days vs prior 30)",
+      "queryLines": [
+        "WITH cur AS (\n",
+        "  SELECT MEASURE(`Revenue`) AS revenue, MEASURE(`Orders`) AS orders, MEASURE(`Units`) AS units, MEASURE(`Margin %`) AS margin_pct\n",
+        "  FROM mv_lakeshore_sales\n",
+        "  WHERE `Order Date` > date_sub((SELECT max(order_date) FROM gold_daily_sales), 30)\n",
+        "), prev AS (\n",
+        "  SELECT MEASURE(`Revenue`) AS revenue, MEASURE(`Orders`) AS orders, MEASURE(`Units`) AS units, MEASURE(`Margin %`) AS margin_pct\n",
+        "  FROM mv_lakeshore_sales\n",
+        "  WHERE `Order Date` > date_sub((SELECT max(order_date) FROM gold_daily_sales), 60) AND `Order Date` <= date_sub((SELECT max(order_date) FROM gold_daily_sales), 30)\n",
+        ")\n",
+        "SELECT round(cur.revenue / 1000000, 2) AS revenue_30d_m,\n",
+        "       cur.orders AS orders_30d,\n",
+        "       round(cur.revenue / cur.orders, 2) AS aov_30d,\n",
+        "       round(cur.margin_pct * 100, 1) AS margin_pct_30d,\n",
+        "       round(100 * (cur.revenue - prev.revenue) / prev.revenue, 1) AS revenue_change_pct,\n",
+        "       round(prev.revenue / 1000000, 2) AS revenue_prior_30d_m,\n",
+        "       prev.orders AS orders_prior_30d,\n",
+        "       round(prev.revenue / prev.orders, 2) AS aov_prior_30d,\n",
+        "       round(prev.margin_pct * 100, 1) AS margin_pct_prior_30d,\n",
+        "       (SELECT max(order_date) FROM gold_daily_sales) AS data_through\n",
+        "FROM cur CROSS JOIN prev"
+      ]
+    },
+    {
+      "name": "scorecard",
+      "displayName": "Scorecard",
+      "queryLines": [
+        "WITH cur AS (\n",
+        "  SELECT MEASURE(`Revenue`) AS revenue, MEASURE(`Orders`) AS orders, MEASURE(`Units`) AS units, MEASURE(`Margin %`) AS margin_pct\n",
+        "  FROM mv_lakeshore_sales\n",
+        "  WHERE `Order Date` > date_sub((SELECT max(order_date) FROM gold_daily_sales), 30)\n",
+        "), prev AS (\n",
+        "  SELECT MEASURE(`Revenue`) AS revenue, MEASURE(`Orders`) AS orders, MEASURE(`Units`) AS units, MEASURE(`Margin %`) AS margin_pct\n",
+        "  FROM mv_lakeshore_sales\n",
+        "  WHERE `Order Date` > date_sub((SELECT max(order_date) FROM gold_daily_sales), 60) AND `Order Date` <= date_sub((SELECT max(order_date) FROM gold_daily_sales), 30)\n",
+        ")\n",
+        "SELECT 'Net revenue' AS metric,\n",
+        "       concat('$', format_number(cur.revenue / 1000000, 2), 'M') AS last_30d,\n",
+        "       concat('$', format_number(prev.revenue / 1000000, 2), 'M') AS prior_30d,\n",
+        "       concat(CASE WHEN cur.revenue >= prev.revenue THEN '+' ELSE '' END, round(100 * (cur.revenue - prev.revenue) / prev.revenue, 1), '%') AS change\n",
+        "FROM cur CROSS JOIN prev\n",
+        "UNION ALL\n",
+        "SELECT 'Orders', format_number(cur.orders, 0), format_number(prev.orders, 0),\n",
+        "       concat(CASE WHEN cur.orders >= prev.orders THEN '+' ELSE '' END, round(100 * (cur.orders - prev.orders) / prev.orders, 1), '%')\n",
+        "FROM cur CROSS JOIN prev\n",
+        "UNION ALL\n",
+        "SELECT 'Average order value', concat('$', format_number(cur.revenue / cur.orders, 2)), concat('$', format_number(prev.revenue / prev.orders, 2)),\n",
+        "       concat(CASE WHEN cur.revenue / cur.orders >= prev.revenue / prev.orders THEN '+' ELSE '' END, round(100 * ((cur.revenue / cur.orders) - (prev.revenue / prev.orders)) / (prev.revenue / prev.orders), 1), '%')\n",
+        "FROM cur CROSS JOIN prev\n",
+        "UNION ALL\n",
+        "SELECT 'Gross margin %', concat(format_number(cur.margin_pct * 100, 1), '%'), concat(format_number(prev.margin_pct * 100, 1), '%'),\n",
+        "       concat(CASE WHEN cur.margin_pct >= prev.margin_pct THEN '+' ELSE '' END, round((cur.margin_pct - prev.margin_pct) * 100, 1), ' pts')\n",
+        "FROM cur CROSS JOIN prev"
+      ]
+    },
+    {
+      "name": "sales_daily",
+      "displayName": "Daily sales (filterable)",
+      "queryLines": [
+        "SELECT order_date, channel, region, category, units, net_revenue, gross_margin\n",
+        "FROM gold_daily_sales"
+      ]
+    },
+    {
+      "name": "category_30d",
+      "displayName": "Category, last 30 days",
+      "queryLines": [
+        "SELECT category,\n",
+        "       round(sum(net_revenue) / 1000000, 2) AS revenue_30d_m,\n",
+        "       round(100 * sum(gross_margin) / nullif(sum(net_revenue), 0), 1) AS margin_pct\n",
+        "FROM gold_daily_sales\n",
+        "WHERE order_date > date_sub((SELECT max(order_date) FROM gold_daily_sales), 30)\n",
+        "GROUP BY category\n",
+        "ORDER BY revenue_30d_m DESC"
+      ]
+    },
+    {
+      "name": "customers_segment",
+      "displayName": "Customers by segment and loyalty",
+      "queryLines": [
+        "SELECT segment, loyalty_tier, count(*) AS customers\n",
+        "FROM gold_customer_360\n",
+        "GROUP BY segment, loyalty_tier"
+      ]
+    },
+    {
+      "name": "churn_region",
+      "displayName": "Churn risk by region",
+      "queryLines": [
+        "SELECT region, churn_risk, count(*) AS customers,\n",
+        "       round(sum(lifetime_value) / 1000000, 2) AS lifetime_value_m\n",
+        "FROM gold_customer_360\n",
+        "GROUP BY region, churn_risk"
+      ]
+    },
+    {
+      "name": "customer_kpi",
+      "displayName": "Customer KPIs",
+      "queryLines": [
+        "SELECT count(*) AS customers,\n",
+        "       sum(CASE WHEN churn_risk = 'high' THEN 1 ELSE 0 END) AS high_risk_customers,\n",
+        "       round(100 * avg(CASE WHEN churn_risk = 'high' THEN 1.0 ELSE 0.0 END), 1) AS high_risk_pct\n",
+        "FROM gold_customer_360"
+      ]
+    },
+    {
+      "name": "ltv_bands",
+      "displayName": "Customers by lifetime value band",
+      "queryLines": [
+        "SELECT CASE\n",
+        "         WHEN lifetime_value < 500 THEN '1. Under $500'\n",
+        "         WHEN lifetime_value < 2000 THEN '2. $500 to $2,000'\n",
+        "         WHEN lifetime_value < 5000 THEN '3. $2,000 to $5,000'\n",
+        "         WHEN lifetime_value < 10000 THEN '4. $5,000 to $10,000'\n",
+        "         ELSE '5. Over $10,000' END AS ltv_band,\n",
+        "       count(*) AS customers\n",
+        "FROM gold_customer_360\n",
+        "GROUP BY 1\n",
+        "ORDER BY 1"
+      ]
+    },
+    {
+      "name": "ltv_segment",
+      "displayName": "Average lifetime value by segment",
+      "queryLines": [
+        "SELECT segment, round(avg(lifetime_value), 0) AS avg_ltv\n",
+        "FROM gold_customer_360\n",
+        "GROUP BY segment\n",
+        "ORDER BY avg_ltv DESC"
+      ]
+    },
+    {
+      "name": "top_customers",
+      "displayName": "Top 10 customers by lifetime value",
+      "queryLines": [
+        "SELECT customer_id, email_masked, segment, loyalty_tier, region,\n",
+        "       orders_count, round(lifetime_value, 2) AS lifetime_value, churn_risk\n",
+        "FROM gold_customer_360\n",
+        "ORDER BY lifetime_value DESC\n",
+        "LIMIT 10"
+      ]
+    },
+    {
+      "name": "top_products",
+      "displayName": "Top 10 products, last 30 days",
+      "queryLines": [
+        "SELECT product_name, category, brand, units_30d,\n",
+        "       round(revenue_30d, 0) AS revenue_30d,\n",
+        "       round(100 * cast(view_to_purchase_rate AS DOUBLE), 2) AS view_to_purchase_pct\n",
+        "FROM gold_product_performance\n",
+        "ORDER BY revenue_30d DESC\n",
+        "LIMIT 10"
+      ]
+    },
+    {
+      "name": "return_rate_category",
+      "displayName": "Return rate by category, last 90 days",
+      "queryLines": [
+        "SELECT category,\n",
+        "       round(100 * sum(CASE WHEN status = 'returned' THEN quantity ELSE 0 END) / nullif(sum(quantity), 0), 1) AS return_rate_pct\n",
+        "FROM gold_sales_lines\n",
+        "WHERE order_date > date_sub((SELECT max(order_date) FROM gold_daily_sales), 90)\n",
+        "GROUP BY category\n",
+        "ORDER BY return_rate_pct DESC"
+      ]
+    },
+    {
+      "name": "store_map",
+      "displayName": "Store revenue, last 30 days (map)",
+      "queryLines": [
+        "WITH rev AS (\n",
+        "  SELECT store_id, sum(net_revenue) AS rev\n",
+        "  FROM gold_store_daily\n",
+        "  WHERE order_date > date_sub((SELECT max(order_date) FROM gold_daily_sales), 30)\n",
+        "  GROUP BY store_id\n",
+        ")\n",
+        "SELECT s.store_name, s.store_type, s.region, s.latitude, s.longitude,\n",
+        "       round(coalesce(r.rev, 0) / 1000000, 3) AS revenue_30d_m,\n",
+        "       ST_ASGEOJSON(ST_POINT(s.longitude, s.latitude)) AS location\n",
+        "FROM silver_stores s\n",
+        "LEFT JOIN rev r ON s.store_id = r.store_id\n",
+        "WHERE s.store_id <> 'S000'"
+      ]
+    },
+    {
+      "name": "store_types",
+      "displayName": "Revenue per store by store type, last 30 days",
+      "queryLines": [
+        "WITH rev AS (\n",
+        "  SELECT store_id, sum(net_revenue) AS rev\n",
+        "  FROM gold_store_daily\n",
+        "  WHERE order_date > date_sub((SELECT max(order_date) FROM gold_daily_sales), 30)\n",
+        "  GROUP BY store_id\n",
+        ")\n",
+        "SELECT s.store_type, count(*) AS stores,\n",
+        "       round(sum(coalesce(r.rev, 0)) / count(*) / 1000000, 3) AS revenue_per_store_m\n",
+        "FROM silver_stores s\n",
+        "LEFT JOIN rev r ON s.store_id = r.store_id\n",
+        "WHERE s.store_id <> 'S000'\n",
+        "GROUP BY s.store_type\n",
+        "ORDER BY revenue_per_store_m DESC"
+      ]
+    },
+    {
+      "name": "funnel_7d",
+      "displayName": "Digital funnel by device, last 7 days",
+      "queryLines": [
+        "SELECT device, stage, stage_order, count\n",
+        "FROM (\n",
+        "  SELECT device,\n",
+        "         sum(sessions) AS sessions, sum(product_views) AS product_views, sum(add_to_carts) AS add_to_carts,\n",
+        "         sum(checkouts) AS checkouts, sum(purchases) AS purchases\n",
+        "  FROM gold_funnel_daily\n",
+        "  WHERE event_date > date_sub((SELECT max(event_date) FROM gold_funnel_daily), 7)\n",
+        "  GROUP BY device\n",
+        ")\n",
+        "LATERAL VIEW stack(5,\n",
+        "  'Sessions', 1, sessions,\n",
+        "  'Product views', 2, product_views,\n",
+        "  'Add to cart', 3, add_to_carts,\n",
+        "  'Checkout', 4, checkouts,\n",
+        "  'Purchase', 5, purchases) s AS stage, stage_order, count\n",
+        "ORDER BY stage_order, device"
+      ]
+    },
+    {
+      "name": "conversion_trend",
+      "displayName": "Purchase rate by device, last 30 days",
+      "queryLines": [
+        "SELECT event_date, device,\n",
+        "       round(100 * sum(purchases) / nullif(sum(sessions), 0), 2) AS purchase_rate_pct\n",
+        "FROM gold_funnel_daily\n",
+        "WHERE event_date > date_sub((SELECT max(event_date) FROM gold_funnel_daily), 30)\n",
+        "GROUP BY event_date, device\n",
+        "ORDER BY event_date"
+      ]
+    },
+    {
+      "name": "ticket_mix",
+      "displayName": "Tickets by AI category and sentiment, last 30 days (AI-enriched tickets)",
+      "queryLines": [
+        "SELECT ai_category, ai_sentiment, sum(tickets) AS tickets\n",
+        "FROM gold_ticket_insights\n",
+        "WHERE created_date > date_sub((SELECT max(created_date) FROM gold_ticket_insights), 30)\n",
+        "  AND ai_category IS NOT NULL AND ai_sentiment IS NOT NULL  -- AI Functions enrich each ticket once (launch backfills 7 days)\n",
+        "GROUP BY ai_category, ai_sentiment"
+      ]
+    },
+    {
+      "name": "ticket_kpi",
+      "displayName": "Support KPIs, last 30 days",
+      "queryLines": [
+        "SELECT sum(tickets) AS tickets_30d,\n",
+        "       round(100 * sum(CASE WHEN ai_sentiment = 'negative' THEN tickets ELSE 0 END)\n",
+        "             / nullif(sum(CASE WHEN ai_sentiment IS NOT NULL THEN tickets END), 0), 1) AS negative_pct,\n",
+        "       round(100 * sum(CASE WHEN label_category_match_rate IS NOT NULL THEN label_category_match_rate * tickets ELSE 0 END)\n",
+        "             / nullif(sum(CASE WHEN label_category_match_rate IS NOT NULL THEN tickets END), 0), 1) AS label_agreement_pct\n",
+        "FROM gold_ticket_insights\n",
+        "WHERE created_date > date_sub((SELECT max(created_date) FROM gold_ticket_insights), 30)"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "e9fa25d9",
+      "displayName": "Overview",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layout": [
+        {
+          "widget": {
+            "name": "ov-title",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Lakeshore Outfitters · Executive overview"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "ov-subtitle",
+            "multilineTextboxSpec": {
+              "lines": [
+                "Net revenue, orders and margin for the last 30 days, compared with the prior 30. Revenue is net of discounts and excludes cancelled orders."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 1,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi-revenue",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "kpi",
+                  "fields": [
+                    {
+                      "name": "revenue_30d_m",
+                      "expression": "`revenue_30d_m`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "revenue_30d_m",
+                  "displayName": "Net revenue, last 30 days ($M)"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Net revenue, last 30 days ($M)"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi-orders",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "kpi",
+                  "fields": [
+                    {
+                      "name": "orders_30d",
+                      "expression": "`orders_30d`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "orders_30d",
+                  "displayName": "Orders, last 30 days"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Orders, last 30 days"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi-aov",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "kpi",
+                  "fields": [
+                    {
+                      "name": "aov_30d",
+                      "expression": "`aov_30d`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "aov_30d",
+                  "displayName": "Average order value ($), last 30 days"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Average order value ($), last 30 days"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi-margin",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "kpi",
+                  "fields": [
+                    {
+                      "name": "margin_pct_30d",
+                      "expression": "`margin_pct_30d`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "margin_pct_30d",
+                  "displayName": "Gross margin (%), last 30 days"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Gross margin (%), last 30 days"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi-growth",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "kpi",
+                  "fields": [
+                    {
+                      "name": "revenue_change_pct",
+                      "expression": "`revenue_change_pct`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "revenue_change_pct",
+                  "displayName": "Revenue vs prior 30 days (%)"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Revenue vs prior 30 days (%)"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 5,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi-freshness",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "kpi",
+                  "fields": [
+                    {
+                      "name": "data_through",
+                      "expression": "`data_through`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "data_through",
+                  "displayName": "Data through (latest order date)"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Data through (latest order date)"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 5,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "scorecard",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "scorecard",
+                  "fields": [
+                    {
+                      "name": "metric",
+                      "expression": "`metric`"
+                    },
+                    {
+                      "name": "last_30d",
+                      "expression": "`last_30d`"
+                    },
+                    {
+                      "name": "prior_30d",
+                      "expression": "`prior_30d`"
+                    },
+                    {
+                      "name": "change",
+                      "expression": "`change`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "metric",
+                    "displayName": "Metric"
+                  },
+                  {
+                    "fieldName": "last_30d",
+                    "displayName": "Last 30 days"
+                  },
+                  {
+                    "fieldName": "prior_30d",
+                    "displayName": "Prior 30 days"
+                  },
+                  {
+                    "fieldName": "change",
+                    "displayName": "Change"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Last 30 days vs prior 30 days"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 8,
+            "width": 6,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "ov-h1",
+            "multilineTextboxSpec": {
+              "lines": [
+                "### Daily net revenue by channel"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 12,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "trend-daily",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "sales_daily",
+                  "fields": [
+                    {
+                      "name": "daily(order_date)",
+                      "expression": "DATE_TRUNC(\"DAY\", `order_date`)"
+                    },
+                    {
+                      "name": "channel",
+                      "expression": "`channel`"
+                    },
+                    {
+                      "name": "sum(net_revenue)",
+                      "expression": "SUM(`net_revenue`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "daily(order_date)",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "displayName": "Date"
+                },
+                "y": {
+                  "fieldName": "sum(net_revenue)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Net revenue (USD)"
+                },
+                "color": {
+                  "fieldName": "channel",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "web",
+                        "color": "#2272B4"
+                      },
+                      {
+                        "value": "app",
+                        "color": "#00A972"
+                      },
+                      {
+                        "value": "store",
+                        "color": "#FFAB00"
+                      }
+                    ]
+                  },
+                  "displayName": "Channel"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Net revenue per day by channel (USD)"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 13,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "ov-h2",
+            "multilineTextboxSpec": {
+              "lines": [
+                "### Where the revenue comes from (last 30 days)"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 19,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "cat-revenue",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "category_30d",
+                  "fields": [
+                    {
+                      "name": "category",
+                      "expression": "`category`"
+                    },
+                    {
+                      "name": "sum(revenue_30d_m)",
+                      "expression": "SUM(`revenue_30d_m`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "category",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "y-reversed"
+                    }
+                  },
+                  "displayName": "Category"
+                },
+                "y": {
+                  "fieldName": "sum(revenue_30d_m)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Net revenue ($M)"
+                },
+                "label": {
+                  "show": false
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Net revenue by category, $M (last 30 days)"
+              },
+              "mark": {
+                "colors": [
+                  "#2272B4"
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 20,
+            "width": 3,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "cat-margin",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "category_30d",
+                  "fields": [
+                    {
+                      "name": "category",
+                      "expression": "`category`"
+                    },
+                    {
+                      "name": "sum(margin_pct)",
+                      "expression": "SUM(`margin_pct`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "category",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "y-reversed"
+                    }
+                  },
+                  "displayName": "Category"
+                },
+                "y": {
+                  "fieldName": "sum(margin_pct)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Gross margin (%)"
+                },
+                "label": {
+                  "show": false
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Gross margin % by category (last 30 days)"
+              },
+              "mark": {
+                "colors": [
+                  "#2272B4"
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 20,
+            "width": 3,
+            "height": 6
+          }
+        }
+      ]
+    },
+    {
+      "name": "dd448e82",
+      "displayName": "Customers",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layout": [
+        {
+          "widget": {
+            "name": "cu-title",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Customers"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "cu-subtitle",
+            "multilineTextboxSpec": {
+              "lines": [
+                "Who our customers are, how valuable they are and who is at risk of churning. Emails are masked and personal details are never shown here."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 1,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "cu-total",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "customer_kpi",
+                  "fields": [
+                    {
+                      "name": "customers",
+                      "expression": "`customers`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "customers",
+                  "displayName": "Active customers"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Active customers"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "cu-highrisk",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "customer_kpi",
+                  "fields": [
+                    {
+                      "name": "high_risk_customers",
+                      "expression": "`high_risk_customers`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "high_risk_customers",
+                  "displayName": "High churn-risk customers"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "High churn-risk customers"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "cu-highpct",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "customer_kpi",
+                  "fields": [
+                    {
+                      "name": "high_risk_pct",
+                      "expression": "`high_risk_pct`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "high_risk_pct",
+                  "displayName": "High churn-risk share (%)"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "High churn-risk share (%)"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "cu-h1",
+            "multilineTextboxSpec": {
+              "lines": [
+                "### Segments, loyalty and churn risk"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "cu-segment",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "customers_segment",
+                  "fields": [
+                    {
+                      "name": "segment",
+                      "expression": "`segment`"
+                    },
+                    {
+                      "name": "loyalty_tier",
+                      "expression": "`loyalty_tier`"
+                    },
+                    {
+                      "name": "sum(customers)",
+                      "expression": "SUM(`customers`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "segment",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "y-reversed"
+                    }
+                  },
+                  "displayName": "Segment"
+                },
+                "y": {
+                  "fieldName": "sum(customers)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Customers"
+                },
+                "label": {
+                  "show": false
+                },
+                "color": {
+                  "fieldName": "loyalty_tier",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "none",
+                        "color": "#919191"
+                      },
+                      {
+                        "value": "silver",
+                        "color": "#8BCAE7"
+                      },
+                      {
+                        "value": "gold",
+                        "color": "#FFAB00"
+                      },
+                      {
+                        "value": "platinum",
+                        "color": "#1B3139"
+                      }
+                    ]
+                  },
+                  "displayName": "Loyalty tier"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Customers by segment and loyalty tier"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 6,
+            "width": 3,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "cu-churn",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "churn_region",
+                  "fields": [
+                    {
+                      "name": "region",
+                      "expression": "`region`"
+                    },
+                    {
+                      "name": "churn_risk",
+                      "expression": "`churn_risk`"
+                    },
+                    {
+                      "name": "sum(customers)",
+                      "expression": "SUM(`customers`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "region",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "y-reversed"
+                    }
+                  },
+                  "displayName": "Region"
+                },
+                "y": {
+                  "fieldName": "sum(customers)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Customers"
+                },
+                "label": {
+                  "show": false
+                },
+                "color": {
+                  "fieldName": "churn_risk",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "low",
+                        "color": "#00A972"
+                      },
+                      {
+                        "value": "medium",
+                        "color": "#FFAB00"
+                      },
+                      {
+                        "value": "high",
+                        "color": "#FF3621"
+                      }
+                    ]
+                  },
+                  "displayName": "Churn risk"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Churn risk by region (customers)"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 6,
+            "width": 3,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "cu-h2",
+            "multilineTextboxSpec": {
+              "lines": [
+                "### Lifetime value"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 12,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "cu-ltv-bands",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ltv_bands",
+                  "fields": [
+                    {
+                      "name": "ltv_band",
+                      "expression": "`ltv_band`"
+                    },
+                    {
+                      "name": "sum(customers)",
+                      "expression": "SUM(`customers`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "ltv_band",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "natural-order"
+                    }
+                  },
+                  "displayName": "Lifetime value"
+                },
+                "y": {
+                  "fieldName": "sum(customers)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Customers"
+                },
+                "label": {
+                  "show": false
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Customers by lifetime value band"
+              },
+              "mark": {
+                "colors": [
+                  "#2272B4"
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 13,
+            "width": 3,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "cu-ltv-segment",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ltv_segment",
+                  "fields": [
+                    {
+                      "name": "segment",
+                      "expression": "`segment`"
+                    },
+                    {
+                      "name": "sum(avg_ltv)",
+                      "expression": "SUM(`avg_ltv`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "segment",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "y-reversed"
+                    }
+                  },
+                  "displayName": "Segment"
+                },
+                "y": {
+                  "fieldName": "sum(avg_ltv)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Average lifetime value (USD)"
+                },
+                "label": {
+                  "show": false
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Average lifetime value by segment (USD)"
+              },
+              "mark": {
+                "colors": [
+                  "#2272B4"
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 13,
+            "width": 3,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "cu-h3",
+            "multilineTextboxSpec": {
+              "lines": [
+                "### Top 10 customers by lifetime value"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 19,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "cu-top",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "top_customers",
+                  "fields": [
+                    {
+                      "name": "customer_id",
+                      "expression": "`customer_id`"
+                    },
+                    {
+                      "name": "email_masked",
+                      "expression": "`email_masked`"
+                    },
+                    {
+                      "name": "segment",
+                      "expression": "`segment`"
+                    },
+                    {
+                      "name": "loyalty_tier",
+                      "expression": "`loyalty_tier`"
+                    },
+                    {
+                      "name": "region",
+                      "expression": "`region`"
+                    },
+                    {
+                      "name": "orders_count",
+                      "expression": "`orders_count`"
+                    },
+                    {
+                      "name": "lifetime_value",
+                      "expression": "`lifetime_value`"
+                    },
+                    {
+                      "name": "churn_risk",
+                      "expression": "`churn_risk`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "customer_id",
+                    "displayName": "Customer"
+                  },
+                  {
+                    "fieldName": "email_masked",
+                    "displayName": "Email (masked)"
+                  },
+                  {
+                    "fieldName": "segment",
+                    "displayName": "Segment"
+                  },
+                  {
+                    "fieldName": "loyalty_tier",
+                    "displayName": "Loyalty"
+                  },
+                  {
+                    "fieldName": "region",
+                    "displayName": "Region"
+                  },
+                  {
+                    "fieldName": "orders_count",
+                    "displayName": "Orders"
+                  },
+                  {
+                    "fieldName": "lifetime_value",
+                    "displayName": "Lifetime value (USD)"
+                  },
+                  {
+                    "fieldName": "churn_risk",
+                    "displayName": "Churn risk"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Top 10 customers by lifetime value"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 20,
+            "width": 6,
+            "height": 7
+          }
+        }
+      ]
+    },
+    {
+      "name": "282f9e4f",
+      "displayName": "Products & stores",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layout": [
+        {
+          "widget": {
+            "name": "ps-title",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Products and stores"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "ps-subtitle",
+            "multilineTextboxSpec": {
+              "lines": [
+                "Product and store figures cover the last 30 days unless stated. The online store is excluded from store charts."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 1,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "ps-h1",
+            "multilineTextboxSpec": {
+              "lines": [
+                "### Top products by 30-day net revenue"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "ps-top",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "top_products",
+                  "fields": [
+                    {
+                      "name": "product_name",
+                      "expression": "`product_name`"
+                    },
+                    {
+                      "name": "category",
+                      "expression": "`category`"
+                    },
+                    {
+                      "name": "brand",
+                      "expression": "`brand`"
+                    },
+                    {
+                      "name": "units_30d",
+                      "expression": "`units_30d`"
+                    },
+                    {
+                      "name": "revenue_30d",
+                      "expression": "`revenue_30d`"
+                    },
+                    {
+                      "name": "view_to_purchase_pct",
+                      "expression": "`view_to_purchase_pct`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "product_name",
+                    "displayName": "Product"
+                  },
+                  {
+                    "fieldName": "category",
+                    "displayName": "Category"
+                  },
+                  {
+                    "fieldName": "brand",
+                    "displayName": "Brand"
+                  },
+                  {
+                    "fieldName": "units_30d",
+                    "displayName": "Units"
+                  },
+                  {
+                    "fieldName": "revenue_30d",
+                    "displayName": "Net revenue (USD)"
+                  },
+                  {
+                    "fieldName": "view_to_purchase_pct",
+                    "displayName": "View to purchase (%)"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Top 10 products by revenue, last 30 days"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 3,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "ps-h2",
+            "multilineTextboxSpec": {
+              "lines": [
+                "### Returns and store performance"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 9,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "ps-returns",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "return_rate_category",
+                  "fields": [
+                    {
+                      "name": "category",
+                      "expression": "`category`"
+                    },
+                    {
+                      "name": "sum(return_rate_pct)",
+                      "expression": "SUM(`return_rate_pct`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "category",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "y-reversed"
+                    }
+                  },
+                  "displayName": "Category"
+                },
+                "y": {
+                  "fieldName": "sum(return_rate_pct)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Return rate (%)"
+                },
+                "label": {
+                  "show": false
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Return rate by category, last 90 days (%)"
+              },
+              "mark": {
+                "colors": [
+                  "#2272B4"
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 10,
+            "width": 3,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "ps-store-type",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "store_types",
+                  "fields": [
+                    {
+                      "name": "store_type",
+                      "expression": "`store_type`"
+                    },
+                    {
+                      "name": "sum(revenue_per_store_m)",
+                      "expression": "SUM(`revenue_per_store_m`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "store_type",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "y-reversed"
+                    }
+                  },
+                  "displayName": "Store type"
+                },
+                "y": {
+                  "fieldName": "sum(revenue_per_store_m)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Revenue per store ($M)"
+                },
+                "label": {
+                  "show": false
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Revenue per store by store type, last 30 days ($M)"
+              },
+              "mark": {
+                "colors": [
+                  "#2272B4"
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 10,
+            "width": 3,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "ps-h3",
+            "multilineTextboxSpec": {
+              "lines": [
+                "### Store revenue map, last 30 days"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 16,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "ps-map",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "store_map",
+                  "fields": [
+                    {
+                      "name": "store_name",
+                      "expression": "`store_name`"
+                    },
+                    {
+                      "name": "store_type",
+                      "expression": "`store_type`"
+                    },
+                    {
+                      "name": "region",
+                      "expression": "`region`"
+                    },
+                    {
+                      "name": "revenue_30d_m",
+                      "expression": "`revenue_30d_m`"
+                    },
+                    {
+                      "name": "geo(location)",
+                      "expression": "`location`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "symbol-map",
+              "encodings": {
+                "coordinates": {
+                  "coordinateType": "geometry",
+                  "fieldName": "geo(location)"
+                },
+                "color": {
+                  "fieldName": "revenue_30d_m",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Revenue, last 30 days ($M)"
+                },
+                "size": {
+                  "fieldName": "revenue_30d_m",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Revenue ($M)"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Store revenue, last 30 days ($M)"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 17,
+            "width": 6,
+            "height": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "0d5289b7",
+      "displayName": "Digital & support",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layout": [
+        {
+          "widget": {
+            "name": "ds-title",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Digital and support"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "ds-subtitle",
+            "multilineTextboxSpec": {
+              "lines": [
+                "Web and app funnel for the last 7 days, and support tickets classified by AI Functions over the last 30 days."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 1,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "ds-tickets",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ticket_kpi",
+                  "fields": [
+                    {
+                      "name": "tickets_30d",
+                      "expression": "`tickets_30d`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "tickets_30d",
+                  "displayName": "Support tickets, last 30 days"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Support tickets, last 30 days"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "ds-negative",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ticket_kpi",
+                  "fields": [
+                    {
+                      "name": "negative_pct",
+                      "expression": "`negative_pct`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "negative_pct",
+                  "displayName": "Negative sentiment share (%) · AI-enriched tickets"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Negative sentiment share (%) · AI-enriched tickets"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "ds-agreement",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ticket_kpi",
+                  "fields": [
+                    {
+                      "name": "label_agreement_pct",
+                      "expression": "`label_agreement_pct`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "label_agreement_pct",
+                  "displayName": "AI category agrees with labels (%)"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "AI category agrees with labels (%)"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "ds-h1",
+            "multilineTextboxSpec": {
+              "lines": [
+                "### Digital funnel (last 7 days) and purchase conversion"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "ds-funnel",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "funnel_7d",
+                  "fields": [
+                    {
+                      "name": "stage",
+                      "expression": "`stage`"
+                    },
+                    {
+                      "name": "device",
+                      "expression": "`device`"
+                    },
+                    {
+                      "name": "sum(count)",
+                      "expression": "SUM(`count`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "stage",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "natural-order"
+                    }
+                  },
+                  "displayName": "Funnel stage"
+                },
+                "y": {
+                  "fieldName": "sum(count)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Sessions"
+                },
+                "label": {
+                  "show": false
+                },
+                "color": {
+                  "fieldName": "device",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "mobile",
+                        "color": "#2272B4"
+                      },
+                      {
+                        "value": "desktop",
+                        "color": "#1B3139"
+                      },
+                      {
+                        "value": "tablet",
+                        "color": "#FFAB00"
+                      }
+                    ]
+                  },
+                  "displayName": "Device"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Funnel by device: sessions to purchase (last 7 days)"
+              },
+              "mark": {
+                "layout": "group"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 6,
+            "width": 3,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "ds-conversion",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "conversion_trend",
+                  "fields": [
+                    {
+                      "name": "daily(event_date)",
+                      "expression": "DATE_TRUNC(\"DAY\", `event_date`)"
+                    },
+                    {
+                      "name": "device",
+                      "expression": "`device`"
+                    },
+                    {
+                      "name": "sum(purchase_rate_pct)",
+                      "expression": "SUM(`purchase_rate_pct`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "daily(event_date)",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "displayName": "Date"
+                },
+                "y": {
+                  "fieldName": "sum(purchase_rate_pct)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Purchase rate (%)"
+                },
+                "color": {
+                  "fieldName": "device",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "mobile",
+                        "color": "#2272B4"
+                      },
+                      {
+                        "value": "desktop",
+                        "color": "#1B3139"
+                      },
+                      {
+                        "value": "tablet",
+                        "color": "#FFAB00"
+                      }
+                    ]
+                  },
+                  "displayName": "Device"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Purchase rate by device (% of sessions, last 30 days)"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 6,
+            "width": 3,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "ds-h2",
+            "multilineTextboxSpec": {
+              "lines": [
+                "### Support tickets by AI category and sentiment (last 30 days)"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 12,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "ds-tickets-mix",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ticket_mix",
+                  "fields": [
+                    {
+                      "name": "ai_category",
+                      "expression": "`ai_category`"
+                    },
+                    {
+                      "name": "ai_sentiment",
+                      "expression": "`ai_sentiment`"
+                    },
+                    {
+                      "name": "sum(tickets)",
+                      "expression": "SUM(`tickets`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "ai_category",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "y-reversed"
+                    }
+                  },
+                  "displayName": "Category"
+                },
+                "y": {
+                  "fieldName": "sum(tickets)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Tickets"
+                },
+                "label": {
+                  "show": false
+                },
+                "color": {
+                  "fieldName": "ai_sentiment",
+                  "scale": {
+                    "type": "categorical",
+                    "mappings": [
+                      {
+                        "value": "positive",
+                        "color": "#00A972"
+                      },
+                      {
+                        "value": "neutral",
+                        "color": "#919191"
+                      },
+                      {
+                        "value": "negative",
+                        "color": "#FF3621"
+                      }
+                    ]
+                  },
+                  "displayName": "Ai sentiment"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Tickets by AI-classified category and sentiment (AI-enriched tickets)"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 13,
+            "width": 6,
+            "height": 6
+          }
+        }
+      ]
+    },
+    {
+      "name": "b2e4a4c7",
+      "displayName": "Filters",
+      "pageType": "PAGE_TYPE_GLOBAL_FILTERS",
+      "layout": [
+        {
+          "widget": {
+            "name": "filter-date",
+            "queries": [
+              {
+                "name": "filter_filter-date",
+                "query": {
+                  "datasetName": "sales_daily",
+                  "fields": [
+                    {
+                      "name": "order_date",
+                      "expression": "`order_date`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-date-range-picker",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "order_date",
+                    "displayName": "Order date",
+                    "queryName": "filter_filter-date"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Order date"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "filter-channel",
+            "queries": [
+              {
+                "name": "filter_filter-channel",
+                "query": {
+                  "datasetName": "sales_daily",
+                  "fields": [
+                    {
+                      "name": "channel",
+                      "expression": "`channel`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "channel",
+                    "displayName": "Channel",
+                    "queryName": "filter_filter-channel"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Channel"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 0,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "filter-region",
+            "queries": [
+              {
+                "name": "filter_filter-region",
+                "query": {
+                  "datasetName": "sales_daily",
+                  "fields": [
+                    {
+                      "name": "region",
+                      "expression": "`region`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "region",
+                    "displayName": "Region",
+                    "queryName": "filter_filter-region"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Region"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 0,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "filters-note",
+            "multilineTextboxSpec": {
+              "lines": [
+                "Date, channel and region filters apply to the trend, customer and region charts. The headline KPIs and the top-10 tables always show their stated window."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 6,
+            "height": 2
+          }
+        }
+      ]
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "widgetHeaderAlignment": "ALIGNMENT_UNSPECIFIED"
+    },
+    "applyModeEnabled": false
+  }
+}

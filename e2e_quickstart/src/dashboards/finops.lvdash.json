@@ -1,0 +1,1414 @@
+{
+  "datasets": [
+    {
+      "name": "kpi",
+      "displayName": "Kpi",
+      "queryLines": [
+        "WITH d AS (\n",
+        "  SELECT usage_date, CAST(sum(usd) AS DOUBLE) AS usd\n",
+        "  FROM fin_usage_daily WHERE attributed_by <> 'none' GROUP BY usage_date\n",
+        "), b AS (SELECT max(budget_usd) AS budget_usd FROM fin_budget_plan),\n",
+        "k AS (\n",
+        "  SELECT coalesce(sum(d.usd), 0) AS spend,\n",
+        "         max(b.budget_usd) AS budget,\n",
+        "         coalesce(sum(CASE WHEN d.usage_date >= date_sub(current_date(), 6) THEN d.usd END), 0) / 7 AS burn,\n",
+        "         coalesce(datediff(current_date(), min(d.usage_date)) + 1, 1) AS demo_day\n",
+        "  FROM d CROSS JOIN b\n",
+        ")\n",
+        "SELECT round(spend, 2) AS spend_usd,\n",
+        "       round(budget, 2) AS budget_usd,\n",
+        "       round(budget - spend, 2) AS remaining_usd,\n",
+        "       round(burn, 2) AS burn_7d_usd_per_day,\n",
+        "       round(spend + burn * greatest(0, 30 - demo_day), 2) AS projected_usd,\n",
+        "       demo_day AS demo_day,\n",
+        "       CASE WHEN burn > 0 THEN round((budget - spend) / burn, 1) END AS runway_days\n",
+        "FROM k\n"
+      ]
+    },
+    {
+      "name": "burn_down",
+      "displayName": "Burn Down",
+      "queryLines": [
+        "WITH d AS (\n",
+        "  SELECT usage_date, CAST(sum(usd) AS DOUBLE) AS usd\n",
+        "  FROM fin_usage_daily WHERE attributed_by <> 'none' GROUP BY usage_date\n",
+        "), s AS (SELECT min(usage_date) AS start_date FROM d),\n",
+        "act AS (\n",
+        "  SELECT datediff(d.usage_date, s.start_date) + 1 AS demo_day, d.usd\n",
+        "  FROM d CROSS JOIN s\n",
+        "), cum AS (\n",
+        "  SELECT demo_day, sum(usd) OVER (ORDER BY demo_day) AS actual_usd FROM act\n",
+        ")\n",
+        "SELECT p.day_index AS demo_day,\n",
+        "       CAST(p.planned_cumulative_usd AS DOUBLE) AS plan_usd,\n",
+        "       CAST(c.actual_usd AS DOUBLE) AS actual_usd\n",
+        "FROM fin_budget_plan p\n",
+        "LEFT JOIN cum c ON c.demo_day = p.day_index\n",
+        "WHERE p.bucket = 'TOTAL'\n",
+        "ORDER BY p.day_index\n"
+      ]
+    },
+    {
+      "name": "by_module",
+      "displayName": "By Module",
+      "queryLines": [
+        "SELECT module, CAST(sum(usd) AS DOUBLE) AS usd\n",
+        "FROM fin_usage_daily WHERE attributed_by <> 'none'\n",
+        "GROUP BY module ORDER BY usd DESC\n"
+      ]
+    },
+    {
+      "name": "by_product",
+      "displayName": "By Product",
+      "queryLines": [
+        "SELECT billing_origin_product, CAST(sum(usd) AS DOUBLE) AS usd\n",
+        "FROM fin_usage_daily WHERE attributed_by <> 'none'\n",
+        "GROUP BY billing_origin_product ORDER BY usd DESC\n"
+      ]
+    },
+    {
+      "name": "daily_trend",
+      "displayName": "Daily Trend",
+      "queryLines": [
+        "SELECT usage_date, module, CAST(sum(usd) AS DOUBLE) AS usd\n",
+        "FROM fin_usage_daily WHERE attributed_by <> 'none'\n",
+        "GROUP BY usage_date, module ORDER BY usage_date\n"
+      ]
+    },
+    {
+      "name": "guard_events",
+      "displayName": "Guard Events",
+      "queryLines": [
+        "SELECT event_ts, level, threshold_pct, spend_usd, projected_usd, action, detail\n",
+        "FROM fin_guard_events ORDER BY event_ts DESC LIMIT 200\n"
+      ]
+    },
+    {
+      "name": "platform_kpi",
+      "displayName": "Platform Kpi",
+      "queryLines": [
+        "SELECT round(sum(usd), 2) AS total_usd,\n",
+        "       round(sum(CASE WHEN attributed_by <> 'none' THEN usd END), 2) AS attributed_usd,\n",
+        "       round(sum(CASE WHEN attributed_by <> 'none' THEN usd END) / nullif(sum(usd), 0), 4) AS attributed_pct,\n",
+        "       round(sum(CASE WHEN usage_date >= date_sub(current_date(), 6) THEN usd END) / 7, 2) AS workspace_burn_7d\n",
+        "FROM fin_usage_daily\n"
+      ]
+    },
+    {
+      "name": "platform_by_product",
+      "displayName": "Platform By Product",
+      "queryLines": [
+        "SELECT billing_origin_product, round(sum(usd), 2) AS usd\n",
+        "FROM fin_usage_daily GROUP BY billing_origin_product ORDER BY usd DESC\n"
+      ]
+    },
+    {
+      "name": "platform_by_sku",
+      "displayName": "Platform By Sku",
+      "queryLines": [
+        "SELECT billing_origin_product, sku_name, round(sum(usd), 2) AS usd, round(sum(dbus), 2) AS quantity\n",
+        "FROM fin_usage_daily GROUP BY billing_origin_product, sku_name ORDER BY usd DESC LIMIT 50\n"
+      ]
+    },
+    {
+      "name": "platform_daily",
+      "displayName": "Platform Daily",
+      "queryLines": [
+        "SELECT usage_date, billing_origin_product, round(sum(usd), 2) AS usd\n",
+        "FROM fin_usage_daily GROUP BY usage_date, billing_origin_product ORDER BY usage_date\n"
+      ]
+    },
+    {
+      "name": "ai_daily",
+      "displayName": "Ai Daily",
+      "queryLines": [
+        "SELECT usage_date, billing_origin_product, round(sum(usd), 2) AS usd\n",
+        "FROM fin_usage_daily\n",
+        "WHERE billing_origin_product IN ('MODEL_SERVING', 'AI_GATEWAY', 'AI_FUNCTIONS', 'GENIE')\n",
+        "GROUP BY usage_date, billing_origin_product ORDER BY usage_date\n"
+      ]
+    },
+    {
+      "name": "warehouse_uptime",
+      "displayName": "Warehouse Uptime",
+      "queryLines": [
+        "SELECT e.warehouse_id, coalesce(max(w.warehouse_name), e.warehouse_id) AS warehouse_name,\n",
+        "       count(*) AS events,\n",
+        "       sum(CASE WHEN e.event_type IN ('RUNNING', 'STARTING') THEN 1 ELSE 0 END) AS running_events\n",
+        "FROM system.compute.warehouse_events e\n",
+        "LEFT JOIN system.compute.warehouses w ON w.warehouse_id = e.warehouse_id\n",
+        "WHERE e.event_time >= date_sub(current_date(), 30) AND w.warehouse_name LIKE 'Launchpad%'\n",
+        "GROUP BY e.warehouse_id ORDER BY events DESC\n"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "launchpad_spend",
+      "displayName": "Launchpad spend",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layout": [
+        {
+          "widget": {
+            "name": "w001",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Launchpad spend · Lakeshore Outfitters"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "w002",
+            "multilineTextboxSpec": {
+              "lines": [
+                "Demo-attributed usage only (launchpad tag, state ids). Billing lags a few hours; projection = spend + 7-day burn x days left."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 1,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "w003",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "kpi",
+                  "fields": [
+                    {
+                      "name": "spend_usd",
+                      "expression": "`spend_usd`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "spend_usd",
+                  "displayName": "Spend to date (USD)"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Spend to date (USD)"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "w004",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "kpi",
+                  "fields": [
+                    {
+                      "name": "budget_usd",
+                      "expression": "`budget_usd`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "budget_usd",
+                  "displayName": "Budget (USD)"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Budget (USD)"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "w005",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "kpi",
+                  "fields": [
+                    {
+                      "name": "remaining_usd",
+                      "expression": "`remaining_usd`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "remaining_usd",
+                  "displayName": "Remaining (USD)"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Remaining (USD)"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "w006",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "kpi",
+                  "fields": [
+                    {
+                      "name": "projected_usd",
+                      "expression": "`projected_usd`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "projected_usd",
+                  "displayName": "Projected day 30 (USD)"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Projected day 30 (USD)"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "w007",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "kpi",
+                  "fields": [
+                    {
+                      "name": "runway_days",
+                      "expression": "`runway_days`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "runway_days",
+                  "displayName": "Runway (days at 7-day burn)"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Runway (days at 7-day burn)"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 5,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "w008",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "kpi",
+                  "fields": [
+                    {
+                      "name": "burn_7d_usd_per_day",
+                      "expression": "`burn_7d_usd_per_day`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "burn_7d_usd_per_day",
+                  "displayName": "7-day burn (USD/day)"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "7-day burn (USD/day)"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 5,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "w009",
+            "multilineTextboxSpec": {
+              "lines": [
+                "### Burn-down vs plan"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 8,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "w010",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "burn_down",
+                  "fields": [
+                    {
+                      "name": "demo_day",
+                      "expression": "`demo_day`"
+                    },
+                    {
+                      "name": "sum(plan_usd)",
+                      "expression": "SUM(`plan_usd`)"
+                    },
+                    {
+                      "name": "sum(actual_usd)",
+                      "expression": "SUM(`actual_usd`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "demo_day",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Demo day"
+                },
+                "y": {
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "USD",
+                  "fields": [
+                    {
+                      "fieldName": "sum(plan_usd)",
+                      "displayName": "plan usd"
+                    },
+                    {
+                      "fieldName": "sum(actual_usd)",
+                      "displayName": "actual usd"
+                    }
+                  ]
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Cumulative spend vs plan (demo day)"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 9,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "w011",
+            "multilineTextboxSpec": {
+              "lines": [
+                "### Where the money goes"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 15,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "w012",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "by_module",
+                  "fields": [
+                    {
+                      "name": "module",
+                      "expression": "`module`"
+                    },
+                    {
+                      "name": "sum(usd)",
+                      "expression": "SUM(`usd`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "module",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "module"
+                },
+                "y": {
+                  "fieldName": "sum(usd)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Spend by module"
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Spend by module"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 16,
+            "width": 3,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "w013",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "by_product",
+                  "fields": [
+                    {
+                      "name": "billing_origin_product",
+                      "expression": "`billing_origin_product`"
+                    },
+                    {
+                      "name": "sum(usd)",
+                      "expression": "SUM(`usd`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "billing_origin_product",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "billing origin product"
+                },
+                "y": {
+                  "fieldName": "sum(usd)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Spend by product"
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Spend by product"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 16,
+            "width": 3,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "w014",
+            "multilineTextboxSpec": {
+              "lines": [
+                "### Daily trend"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 21,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "w015",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "daily_trend",
+                  "fields": [
+                    {
+                      "name": "usage_date",
+                      "expression": "`usage_date`"
+                    },
+                    {
+                      "name": "module",
+                      "expression": "`module`"
+                    },
+                    {
+                      "name": "sum(usd)",
+                      "expression": "SUM(`usd`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "area",
+              "encodings": {
+                "x": {
+                  "fieldName": "usage_date",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "displayName": "usage date"
+                },
+                "y": {
+                  "fieldName": "sum(usd)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "USD"
+                },
+                "color": {
+                  "fieldName": "module",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "module"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Daily spend by module (USD)"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 22,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "w016",
+            "multilineTextboxSpec": {
+              "lines": [
+                "### Guard events"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 27,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "w017",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "guard_events",
+                  "fields": [
+                    {
+                      "name": "event_ts",
+                      "expression": "`event_ts`"
+                    },
+                    {
+                      "name": "level",
+                      "expression": "`level`"
+                    },
+                    {
+                      "name": "threshold_pct",
+                      "expression": "`threshold_pct`"
+                    },
+                    {
+                      "name": "spend_usd",
+                      "expression": "`spend_usd`"
+                    },
+                    {
+                      "name": "projected_usd",
+                      "expression": "`projected_usd`"
+                    },
+                    {
+                      "name": "action",
+                      "expression": "`action`"
+                    },
+                    {
+                      "name": "detail",
+                      "expression": "`detail`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "event_ts",
+                    "type": "datetime",
+                    "displayAs": "datetime",
+                    "title": "event ts",
+                    "displayName": "event ts",
+                    "order": 100000,
+                    "alignContent": "right"
+                  },
+                  {
+                    "fieldName": "level",
+                    "type": "string",
+                    "displayAs": "string",
+                    "title": "level",
+                    "displayName": "level",
+                    "order": 100001,
+                    "alignContent": "left"
+                  },
+                  {
+                    "fieldName": "threshold_pct",
+                    "type": "float",
+                    "displayAs": "number",
+                    "title": "threshold pct",
+                    "displayName": "threshold pct",
+                    "order": 100002,
+                    "alignContent": "right",
+                    "numberFormat": "0.0%"
+                  },
+                  {
+                    "fieldName": "spend_usd",
+                    "type": "float",
+                    "displayAs": "number",
+                    "title": "spend usd",
+                    "displayName": "spend usd",
+                    "order": 100003,
+                    "alignContent": "right"
+                  },
+                  {
+                    "fieldName": "projected_usd",
+                    "type": "float",
+                    "displayAs": "number",
+                    "title": "projected usd",
+                    "displayName": "projected usd",
+                    "order": 100004,
+                    "alignContent": "right"
+                  },
+                  {
+                    "fieldName": "action",
+                    "type": "string",
+                    "displayAs": "string",
+                    "title": "action",
+                    "displayName": "action",
+                    "order": 100005,
+                    "alignContent": "left"
+                  },
+                  {
+                    "fieldName": "detail",
+                    "type": "string",
+                    "displayAs": "string",
+                    "title": "detail",
+                    "displayName": "detail",
+                    "order": 100006,
+                    "alignContent": "left"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Cost guard evaluations and actions"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 28,
+            "width": 6,
+            "height": 7
+          }
+        }
+      ]
+    },
+    {
+      "name": "platform_usage",
+      "displayName": "Platform usage",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layout": [
+        {
+          "widget": {
+            "name": "w018",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Platform usage · whole workspace"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "w019",
+            "multilineTextboxSpec": {
+              "lines": [
+                "Every usage record in this workspace (35 days), not only the demo. `attributed_pct` shows how much is demo spend."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 1,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "w020",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "platform_kpi",
+                  "fields": [
+                    {
+                      "name": "total_usd",
+                      "expression": "`total_usd`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "total_usd",
+                  "displayName": "Workspace spend (USD)"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Workspace spend (USD)"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "w021",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "platform_kpi",
+                  "fields": [
+                    {
+                      "name": "attributed_usd",
+                      "expression": "`attributed_usd`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "attributed_usd",
+                  "displayName": "Demo-attributed (USD)"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Demo-attributed (USD)"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "w022",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "platform_kpi",
+                  "fields": [
+                    {
+                      "name": "attributed_pct",
+                      "expression": "`attributed_pct`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "attributed_pct",
+                  "displayName": "Attributed share"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Attributed share"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "w023",
+            "multilineTextboxSpec": {
+              "lines": [
+                "### By product and SKU"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "w024",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "platform_by_product",
+                  "fields": [
+                    {
+                      "name": "billing_origin_product",
+                      "expression": "`billing_origin_product`"
+                    },
+                    {
+                      "name": "sum(usd)",
+                      "expression": "SUM(`usd`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "billing_origin_product",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "billing origin product"
+                },
+                "y": {
+                  "fieldName": "sum(usd)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "USD by product"
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "USD by product"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 6,
+            "width": 3,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "w025",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "platform_by_sku",
+                  "fields": [
+                    {
+                      "name": "billing_origin_product",
+                      "expression": "`billing_origin_product`"
+                    },
+                    {
+                      "name": "sku_name",
+                      "expression": "`sku_name`"
+                    },
+                    {
+                      "name": "usd",
+                      "expression": "`usd`"
+                    },
+                    {
+                      "name": "quantity",
+                      "expression": "`quantity`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "billing_origin_product",
+                    "type": "string",
+                    "displayAs": "string",
+                    "title": "billing origin product",
+                    "displayName": "billing origin product",
+                    "order": 100000,
+                    "alignContent": "left"
+                  },
+                  {
+                    "fieldName": "sku_name",
+                    "type": "string",
+                    "displayAs": "string",
+                    "title": "sku name",
+                    "displayName": "sku name",
+                    "order": 100001,
+                    "alignContent": "left"
+                  },
+                  {
+                    "fieldName": "usd",
+                    "type": "float",
+                    "displayAs": "number",
+                    "title": "usd",
+                    "displayName": "usd",
+                    "order": 100002,
+                    "alignContent": "right"
+                  },
+                  {
+                    "fieldName": "quantity",
+                    "type": "float",
+                    "displayAs": "number",
+                    "title": "quantity",
+                    "displayName": "quantity",
+                    "order": 100003,
+                    "alignContent": "right"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "USD by SKU"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 6,
+            "width": 3,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "w026",
+            "multilineTextboxSpec": {
+              "lines": [
+                "### Daily by product"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 12,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "w027",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "platform_daily",
+                  "fields": [
+                    {
+                      "name": "usage_date",
+                      "expression": "`usage_date`"
+                    },
+                    {
+                      "name": "billing_origin_product",
+                      "expression": "`billing_origin_product`"
+                    },
+                    {
+                      "name": "sum(usd)",
+                      "expression": "SUM(`usd`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "area",
+              "encodings": {
+                "x": {
+                  "fieldName": "usage_date",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "displayName": "usage date"
+                },
+                "y": {
+                  "fieldName": "sum(usd)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "USD"
+                },
+                "color": {
+                  "fieldName": "billing_origin_product",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "billing origin product"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Daily USD by product"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 13,
+            "width": 6,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "w028",
+            "multilineTextboxSpec": {
+              "lines": [
+                "### AI, Genie and warehouses"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 18,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "w029",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ai_daily",
+                  "fields": [
+                    {
+                      "name": "usage_date",
+                      "expression": "`usage_date`"
+                    },
+                    {
+                      "name": "sum(usd)",
+                      "expression": "SUM(`usd`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "usage_date",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Demo day"
+                },
+                "y": {
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "USD",
+                  "fields": [
+                    {
+                      "fieldName": "sum(usd)",
+                      "displayName": "usd"
+                    }
+                  ]
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "AI and Genie USD by day"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 19,
+            "width": 3,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "w030",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "warehouse_uptime",
+                  "fields": [
+                    {
+                      "name": "warehouse_name",
+                      "expression": "`warehouse_name`"
+                    },
+                    {
+                      "name": "events",
+                      "expression": "`events`"
+                    },
+                    {
+                      "name": "running_events",
+                      "expression": "`running_events`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "warehouse_name",
+                    "type": "string",
+                    "displayAs": "string",
+                    "title": "warehouse name",
+                    "displayName": "warehouse name",
+                    "order": 100000,
+                    "alignContent": "left"
+                  },
+                  {
+                    "fieldName": "events",
+                    "type": "integer",
+                    "displayAs": "number",
+                    "title": "events",
+                    "displayName": "events",
+                    "order": 100001,
+                    "alignContent": "right"
+                  },
+                  {
+                    "fieldName": "running_events",
+                    "type": "integer",
+                    "displayAs": "number",
+                    "title": "running events",
+                    "displayName": "running events",
+                    "order": 100002,
+                    "alignContent": "right"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Launchpad warehouses: events, last 30 days"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 19,
+            "width": 3,
+            "height": 5
+          }
+        }
+      ]
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "widgetHeaderAlignment": "ALIGNMENT_UNSPECIFIED"
+    }
+  }
+}

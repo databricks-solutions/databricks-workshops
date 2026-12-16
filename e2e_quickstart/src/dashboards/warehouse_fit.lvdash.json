@@ -1,0 +1,781 @@
+{
+  "datasets": [
+    {
+      "name": "ds_runs",
+      "displayName": "Runs",
+      "queryLines": [
+        "SELECT run_id, mode, started_at, finished_at, verdict, summary, sql_warehouse_id, rt_warehouse_id ",
+        "FROM fit_runs ORDER BY started_at DESC"
+      ]
+    },
+    {
+      "name": "ds_synth_run",
+      "displayName": "Latest synthetic run",
+      "queryLines": [
+        "SELECT r.run_id, r.started_at, r.verdict, r.summary ",
+        "FROM fit_runs r WHERE r.run_id IN (SELECT run_id FROM fit_runs WHERE mode IN ('synthetic', 'both') ORDER BY started_at DESC LIMIT 1)"
+      ]
+    },
+    {
+      "name": "ds_synth_recs",
+      "displayName": "Synthetic archetypes (latest run)",
+      "queryLines": [
+        "SELECT archetype, category, sql_p50_ms, rt_p50_ms, sql_p90_ms, rt_p90_ms, speedup_p50, recommendation, reason, ",
+        "CASE WHEN recommendation = 'RT recommended' THEN 1 ELSE 0 END AS is_rt ",
+        "FROM fit_recommendations WHERE run_id IN (SELECT run_id FROM fit_runs WHERE mode IN ('synthetic', 'both') ORDER BY started_at DESC LIMIT 1)"
+      ]
+    },
+    {
+      "name": "ds_synth_stats",
+      "displayName": "Concurrency and cold start (latest synthetic run)",
+      "queryLines": [
+        "SELECT engine, metric, value, unit, detail FROM fit_engine_stats ",
+        "WHERE run_id IN (SELECT run_id FROM fit_runs WHERE mode IN ('synthetic', 'both') ORDER BY started_at DESC LIMIT 1)"
+      ]
+    },
+    {
+      "name": "ds_hist_run",
+      "displayName": "Latest history run",
+      "queryLines": [
+        "SELECT r.run_id, r.started_at, r.verdict, r.summary FROM fit_runs r ",
+        "WHERE r.run_id IN (SELECT run_id FROM fit_runs WHERE mode IN ('history', 'both') ORDER BY started_at DESC LIMIT 1)"
+      ]
+    },
+    {
+      "name": "ds_hist_recs",
+      "displayName": "History replays (latest run)",
+      "queryLines": [
+        "SELECT archetype AS pattern, category AS shape, sql_p50_ms, rt_p50_ms, sql_p90_ms, rt_p90_ms, speedup_p50, ",
+        "recommendation, reason, CASE WHEN recommendation = 'RT recommended' THEN 1 ELSE 0 END AS is_rt ",
+        "FROM fit_recommendations WHERE run_id IN (SELECT run_id FROM fit_runs WHERE mode IN ('history', 'both') ORDER BY started_at DESC LIMIT 1)"
+      ]
+    },
+    {
+      "name": "ds_hist_patterns",
+      "displayName": "History patterns (latest run)",
+      "queryLines": [
+        "SELECT fingerprint, executions, p50_ms, p90_ms, total_duration_ms, read_bytes, eligible, fit_score, ",
+        "replayed, recommendation, blockers, CASE WHEN eligible THEN 1 ELSE 0 END AS is_eligible, ",
+        "CASE WHEN replayed THEN 1 ELSE 0 END AS is_replayed ",
+        "FROM fit_history_patterns WHERE run_id IN (SELECT run_id FROM fit_runs WHERE mode IN ('history', 'both') ORDER BY started_at DESC LIMIT 1)"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "overview",
+      "displayName": "Warehouse Fit",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layout": [
+        {
+          "widget": {
+            "name": "title",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Warehouse Fit: Lakehouse//RT vs Serverless SQL"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "subtitle",
+            "multilineTextboxSpec": {
+              "lines": [
+                "Same queries, same size (Small). Start `launchpad-03-warehouse-fit` to refresh this page. Verdicts are about where queries run best, not guaranteed savings."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 1,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi-archetypes-rt",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_synth_recs",
+                  "fields": [
+                    {
+                      "name": "sum(is_rt)",
+                      "expression": "SUM(`is_rt`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(is_rt)",
+                  "displayName": "Archetypes RT-faster"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Archetypes RT-faster"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi-archetypes",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_synth_recs",
+                  "fields": [
+                    {
+                      "name": "count(archetype)",
+                      "expression": "COUNT(`archetype`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "count(archetype)",
+                  "displayName": "Archetypes measured"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Archetypes measured"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi-patterns",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_hist_patterns",
+                  "fields": [
+                    {
+                      "name": "sum(is_replayed)",
+                      "expression": "SUM(`is_replayed`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(is_replayed)",
+                  "displayName": "History patterns replayed"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "History patterns replayed"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "sec-synth",
+            "multilineTextboxSpec": {
+              "lines": [
+                "### Synthetic archetypes (latest synthetic run)"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "chart-p50",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_synth_recs",
+                  "fields": [
+                    {
+                      "name": "archetype",
+                      "expression": "`archetype`"
+                    },
+                    {
+                      "name": "avg(sql_p50_ms)",
+                      "expression": "AVG(`sql_p50_ms`)"
+                    },
+                    {
+                      "name": "avg(rt_p50_ms)",
+                      "expression": "AVG(`rt_p50_ms`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "archetype",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "natural-order"
+                    }
+                  },
+                  "displayName": "Archetype"
+                },
+                "y": {
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "fields": [
+                    {
+                      "fieldName": "avg(sql_p50_ms)",
+                      "displayName": "Serverless SQL p50 (ms)"
+                    },
+                    {
+                      "fieldName": "avg(rt_p50_ms)",
+                      "displayName": "Lakehouse//RT p50 (ms)"
+                    }
+                  ]
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "p50 latency by archetype"
+              },
+              "mark": {
+                "layout": "group",
+                "colors": [
+                  "#1B3139",
+                  "#FF3621"
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 6,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "tbl-synth",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_synth_recs",
+                  "fields": [
+                    {
+                      "name": "archetype",
+                      "expression": "`archetype`"
+                    },
+                    {
+                      "name": "category",
+                      "expression": "`category`"
+                    },
+                    {
+                      "name": "sql_p50_ms",
+                      "expression": "`sql_p50_ms`"
+                    },
+                    {
+                      "name": "rt_p50_ms",
+                      "expression": "`rt_p50_ms`"
+                    },
+                    {
+                      "name": "sql_p90_ms",
+                      "expression": "`sql_p90_ms`"
+                    },
+                    {
+                      "name": "rt_p90_ms",
+                      "expression": "`rt_p90_ms`"
+                    },
+                    {
+                      "name": "speedup_p50",
+                      "expression": "`speedup_p50`"
+                    },
+                    {
+                      "name": "recommendation",
+                      "expression": "`recommendation`"
+                    },
+                    {
+                      "name": "reason",
+                      "expression": "`reason`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "archetype",
+                    "displayName": "Archetype"
+                  },
+                  {
+                    "fieldName": "category",
+                    "displayName": "Category"
+                  },
+                  {
+                    "fieldName": "sql_p50_ms",
+                    "displayName": "SQL p50 (ms)"
+                  },
+                  {
+                    "fieldName": "rt_p50_ms",
+                    "displayName": "RT p50 (ms)"
+                  },
+                  {
+                    "fieldName": "sql_p90_ms",
+                    "displayName": "SQL p90 (ms)"
+                  },
+                  {
+                    "fieldName": "rt_p90_ms",
+                    "displayName": "RT p90 (ms)"
+                  },
+                  {
+                    "fieldName": "speedup_p50",
+                    "displayName": "Speedup"
+                  },
+                  {
+                    "fieldName": "recommendation",
+                    "displayName": "Recommendation"
+                  },
+                  {
+                    "fieldName": "reason",
+                    "displayName": "Why"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Recommendation by archetype"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 12,
+            "width": 6,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "tbl-stats",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_synth_stats",
+                  "fields": [
+                    {
+                      "name": "engine",
+                      "expression": "`engine`"
+                    },
+                    {
+                      "name": "metric",
+                      "expression": "`metric`"
+                    },
+                    {
+                      "name": "value",
+                      "expression": "`value`"
+                    },
+                    {
+                      "name": "unit",
+                      "expression": "`unit`"
+                    },
+                    {
+                      "name": "detail",
+                      "expression": "`detail`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "engine",
+                    "displayName": "Engine"
+                  },
+                  {
+                    "fieldName": "metric",
+                    "displayName": "Metric"
+                  },
+                  {
+                    "fieldName": "value",
+                    "displayName": "Value"
+                  },
+                  {
+                    "fieldName": "unit",
+                    "displayName": "Unit"
+                  },
+                  {
+                    "fieldName": "detail",
+                    "displayName": "Detail"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Concurrency and cold start"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 19,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "sec-hist",
+            "multilineTextboxSpec": {
+              "lines": [
+                "### Your query history (latest history run)"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 25,
+            "width": 6,
+            "height": 1
+          }
+        },
+        {
+          "widget": {
+            "name": "tbl-hist",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_hist_patterns",
+                  "fields": [
+                    {
+                      "name": "fingerprint",
+                      "expression": "`fingerprint`"
+                    },
+                    {
+                      "name": "executions",
+                      "expression": "`executions`"
+                    },
+                    {
+                      "name": "p50_ms",
+                      "expression": "`p50_ms`"
+                    },
+                    {
+                      "name": "p90_ms",
+                      "expression": "`p90_ms`"
+                    },
+                    {
+                      "name": "fit_score",
+                      "expression": "`fit_score`"
+                    },
+                    {
+                      "name": "eligible",
+                      "expression": "`eligible`"
+                    },
+                    {
+                      "name": "recommendation",
+                      "expression": "`recommendation`"
+                    },
+                    {
+                      "name": "blockers",
+                      "expression": "`blockers`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "fingerprint",
+                    "displayName": "Fingerprint"
+                  },
+                  {
+                    "fieldName": "executions",
+                    "displayName": "Executions"
+                  },
+                  {
+                    "fieldName": "p50_ms",
+                    "displayName": "p50 (ms)"
+                  },
+                  {
+                    "fieldName": "p90_ms",
+                    "displayName": "p90 (ms)"
+                  },
+                  {
+                    "fieldName": "fit_score",
+                    "displayName": "Fit score"
+                  },
+                  {
+                    "fieldName": "eligible",
+                    "displayName": "Eligible"
+                  },
+                  {
+                    "fieldName": "recommendation",
+                    "displayName": "Recommendation"
+                  },
+                  {
+                    "fieldName": "blockers",
+                    "displayName": "Blockers"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Replayed patterns and eligibility"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 26,
+            "width": 6,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "tbl-hist-recs",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_hist_recs",
+                  "fields": [
+                    {
+                      "name": "pattern",
+                      "expression": "`pattern`"
+                    },
+                    {
+                      "name": "shape",
+                      "expression": "`shape`"
+                    },
+                    {
+                      "name": "sql_p50_ms",
+                      "expression": "`sql_p50_ms`"
+                    },
+                    {
+                      "name": "rt_p50_ms",
+                      "expression": "`rt_p50_ms`"
+                    },
+                    {
+                      "name": "speedup_p50",
+                      "expression": "`speedup_p50`"
+                    },
+                    {
+                      "name": "recommendation",
+                      "expression": "`recommendation`"
+                    },
+                    {
+                      "name": "reason",
+                      "expression": "`reason`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "pattern",
+                    "displayName": "Pattern"
+                  },
+                  {
+                    "fieldName": "shape",
+                    "displayName": "Shape"
+                  },
+                  {
+                    "fieldName": "sql_p50_ms",
+                    "displayName": "SQL p50 (ms)"
+                  },
+                  {
+                    "fieldName": "rt_p50_ms",
+                    "displayName": "RT p50 (ms)"
+                  },
+                  {
+                    "fieldName": "speedup_p50",
+                    "displayName": "Speedup"
+                  },
+                  {
+                    "fieldName": "recommendation",
+                    "displayName": "Recommendation"
+                  },
+                  {
+                    "fieldName": "reason",
+                    "displayName": "Why"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "History replay results"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 34,
+            "width": 6,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "tbl-runs",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_runs",
+                  "fields": [
+                    {
+                      "name": "run_id",
+                      "expression": "`run_id`"
+                    },
+                    {
+                      "name": "mode",
+                      "expression": "`mode`"
+                    },
+                    {
+                      "name": "started_at",
+                      "expression": "`started_at`"
+                    },
+                    {
+                      "name": "verdict",
+                      "expression": "`verdict`"
+                    },
+                    {
+                      "name": "summary",
+                      "expression": "`summary`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "run_id",
+                    "displayName": "Run"
+                  },
+                  {
+                    "fieldName": "mode",
+                    "displayName": "Mode"
+                  },
+                  {
+                    "fieldName": "started_at",
+                    "displayName": "Started"
+                  },
+                  {
+                    "fieldName": "verdict",
+                    "displayName": "Verdict"
+                  },
+                  {
+                    "fieldName": "summary",
+                    "displayName": "Summary"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "All runs"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 41,
+            "width": 6,
+            "height": 6
+          }
+        }
+      ]
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "widgetHeaderAlignment": "ALIGNMENT_UNSPECIFIED"
+    },
+    "applyModeEnabled": false
+  }
+}

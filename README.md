@@ -9,6 +9,7 @@ This repository contains a collection of Databricks workshops designed for direc
 |---|---|---|
 | [`agentbricks_genieagent_workshop`](agentbricks_genieagent_workshop/) | Kasterwell Health: build and tune a Genie Agent, then build, deploy and change a governed agent with memory using the Agent Bricks CLI (Beta) | Run its three notebooks in order (see its README); needs a work-email trial |
 | [`dbsql_workshop`](dbsql_workshop/) | Bean & Brew Coffee Co.: Databricks SQL on a fictional coffee chain, from raw data to a dashboard, a Genie agent and alerts | **Open in Databricks** button in its README |
+| [`e2e_quickstart`](e2e_quickstart/) | Lakeshore Outfitters: Databricks Launchpad, a 30-day, ~$1,000 end-to-end platform quickstart with ingestion, pipelines and jobs, Serverless SQL vs Lakehouse//RT, AI/BI and Genie, Lakebase, an app, Genie Code missions and FinOps guardrails | Its `START_HERE` notebook in a Git folder (see its README); needs a trial or company workspace with the Lakehouse//RT Beta |
 | [`geniecode_biopharma_rnd`](geniecode_biopharma_rnd/) | Genie Code for biopharma R&D: exercises from the Databricks and NVIDIA workshop, from small-molecule screening to variant calling | A prepared lab workspace (see its README), then `exercises/SETUP.md` |
 | [`v2v`](v2v/) | Vibing to Value: the build day guide and industry notebooks (Sales, CFO, Financial Services, Manufacturing, Healthcare) built with AI Functions, MLflow and Genie | Open the notebook for your industry |
 
@@ -53,3 +54,14 @@ party libraries are subject to the licenses set forth below.
 |---------|-------------|---------|--------|
 | MLflow  | Open-source platform for managing the complete machine learning lifecycle, including experiment tracking, model management, and deployment | Apache License 2.0 | https://github.com/mlflow/mlflow/blob/master/LICENSE.txt |
 | PyYAML  | YAML parser for Python, used by `scripts/check_workshops.py` and the pull request check | MIT License | https://github.com/yaml/pyyaml/blob/main/LICENSE |
+| Databricks SDK for Python | Databricks API client used by the `e2e_quickstart` notebooks, jobs and app | Apache License 2.0 | https://github.com/databricks/databricks-sdk-py |
+| FastAPI | Web framework of the `e2e_quickstart` app's API | MIT License | https://github.com/fastapi/fastapi |
+| Uvicorn | ASGI server that runs the `e2e_quickstart` app | BSD 3-Clause License | https://github.com/Kludex/uvicorn |
+| HTTPX | HTTP client used by the `e2e_quickstart` app and its integration tests | BSD 3-Clause License | https://github.com/encode/httpx |
+| Psycopg | PostgreSQL driver the `e2e_quickstart` notebooks and app use for Lakebase | GNU Lesser General Public License v3.0 | https://github.com/psycopg/psycopg |
+| scikit-learn | Machine learning library used by the `e2e_quickstart` model serving mission | BSD 3-Clause License | https://github.com/scikit-learn/scikit-learn |
+| React, React DOM | UI library; included in the `e2e_quickstart` app's built frontend | MIT License | https://github.com/react/react |
+| React Router | Client-side routing; included in the `e2e_quickstart` app's built frontend | MIT License | https://github.com/remix-run/react-router |
+| react-markdown, remark-gfm | Markdown rendering; included in the `e2e_quickstart` app's built frontend | MIT License | https://github.com/remarkjs/react-markdown |
+| Lucide React | Icons; included in the `e2e_quickstart` app's built frontend | ISC License | https://github.com/lucide-icons/lucide |
+| Tailwind CSS | CSS framework; its generated styles are included in the `e2e_quickstart` app's built frontend | MIT License | https://github.com/tailwindlabs/tailwindcss |

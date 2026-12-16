@@ -1,0 +1,25 @@
+# Lakebase Autoscaling project: scales 0.5–2 CU and suspends after 5 idle minutes (no compute cost while suspended).
+# Creating the project auto-creates branch `production`, read-write endpoint `primary` and database `databricks_postgres`.
+resources:
+  postgres_projects:
+    db:
+      project_id: ${var.lakebase_project}
+      lifecycle:
+        # Wait for the schema: a second copy in the same workspace then fails on the existing schema before it
+        # creates anything else (one copy per workspace).
+        depends_on:
+          - resource: schemas.launchpad
+      display_name: "Launchpad · Lakeshore OLTP"
+      pg_version: 17
+      history_retention_duration: 172800s  # API minimum (2 days) — keeps point-in-time-restore storage small
+      default_endpoint_settings:
+        autoscaling_limit_min_cu: 0.5
+        autoscaling_limit_max_cu: 2
+        suspend_timeout_duration: 300s
+      custom_tags:
+        - key: launchpad
+          value: ${var.demo_id}
+        - key: launchpad_module
+          value: lakebase
+      # Permanently delete (not soft-delete) on `bundle destroy`, so nothing keeps billing after teardown.
+      purge_on_delete: true

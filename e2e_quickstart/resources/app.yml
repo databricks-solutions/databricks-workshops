@@ -1,0 +1,99 @@
+# Launchpad Ops Console (owner: app agent). FastAPI + prebuilt React UI, deployed from apps/ops-console.
+#
+# * Env vars (docs/CONTRACTS.md §7) are injected here with `config.env`: plain values for bundle ids/variables and
+#   `value_from` for app resources. apps/ops-console/app.yaml only carries the command.
+# * The app self-sleeps after ${var.app_idle_stop_minutes} idle minutes (POST /api/2.0/apps/<name>/stop as its own
+#   service principal). The launch job grants the app SP CAN_MANAGE on this app plus the UC / Postgres grants listed
+#   in apps/ops-console/README.md.
+# * Postgres resource paths are derived from ${resources.postgres_projects.db.id} (= projects/<project>) so the
+#   app is created after the Lakebase project; the default database `databricks_postgres` always exists.
+resources:
+  apps:
+    ops:
+      name: ${var.app_name}
+      description: "Lakeshore Outfitters · Launchpad Ops Console (sleeps when idle)"
+      source_code_path: ../apps/ops-console
+      compute_size: MEDIUM
+      # `bundle deploy` also creates a new app deployment (with config.env below) and starts the app
+      # (verified with CLI 1.18). Without it the app stays STOPPED until `databricks bundle run ops`.
+      lifecycle:
+        started: true
+      resources:
+        - name: sql-warehouse
+          description: Serverless SQL (spend meter, Warehouse Fit, latency race)
+          sql_warehouse:
+            id: ${resources.sql_warehouses.sql.id}
+            permission: CAN_USE
+        - name: rt-warehouse
+          description: Lakehouse//RT (latency race, live-orders catalog, AI assistant tool)
+          sql_warehouse:
+            id: ${resources.sql_warehouses.rt.id}
+            permission: CAN_USE
+        - name: postgres
+          description: Lakebase OLTP (app_orders, inventory, synced gold_customer_360)
+          postgres:
+            branch: ${resources.postgres_projects.db.id}/branches/production
+            database: ${resources.postgres_projects.db.id}/branches/production/databases/databricks-postgres
+            permission: CAN_CONNECT_AND_CREATE
+        - name: chat-model
+          serving_endpoint:
+            name: ${var.chat_model}
+            permission: CAN_QUERY
+        - name: fast-model
+          serving_endpoint:
+            name: ${var.fast_model}
+            permission: CAN_QUERY
+        - name: fit-job
+          description: Warehouse Fit benchmark ("Run benchmark" button)
+          job:
+            id: ${resources.jobs.warehouse_fit.id}
+            permission: CAN_MANAGE_RUN
+        - name: state-volume
+          description: State file (read) + app heartbeat (write)
+          uc_securable:
+            securable_type: VOLUME
+            securable_full_name: ${var.catalog}.${resources.schemas.launchpad.name}.state
+            permission: WRITE_VOLUME
+      config:
+        command: ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--no-access-log"]
+        env:
+          - name: LP_CATALOG
+            value: ${var.catalog}
+          - name: LP_SCHEMA
+            value: ${resources.schemas.launchpad.name}
+          - name: LP_DEMO_ID
+            value: ${var.demo_id}
+          - name: LP_SQL_WAREHOUSE_ID
+            value_from: sql-warehouse
+          - name: LP_RT_WAREHOUSE_ID
+            value_from: rt-warehouse
+          - name: LP_EXEC_DASHBOARD_ID
+            value: ${resources.dashboards.executive_dashboard.id}
+          - name: LP_FINOPS_DASHBOARD_ID
+            value: ${resources.dashboards.finops_dashboard.id}
+          - name: LP_FIT_DASHBOARD_ID
+            value: ${resources.dashboards.warehouse_fit_dashboard.id}
+          - name: LP_FIT_JOB_ID
+            value_from: fit-job
+          - name: LP_DAILY_JOB_ID
+            value: ${resources.jobs.daily.id}
+          - name: LP_PIPELINE_ID
+            value: ${resources.pipelines.medallion.id}
+          - name: LP_LAKEBASE_PROJECT
+            value: ${var.lakebase_project}
+          - name: LP_LAKEBASE_DATABASE
+            value: databricks_postgres
+          - name: LP_CHAT_MODEL
+            value_from: chat-model
+          - name: LP_FAST_MODEL
+            value_from: fast-model
+          - name: LP_BUDGET_USD
+            value: ${var.budget_usd}
+          - name: LP_IDLE_STOP_MINUTES
+            value: ${var.app_idle_stop_minutes}
+          - name: LP_STATE_PATH
+            value: /Volumes/${var.catalog}/${resources.schemas.launchpad.name}/state/launchpad_state.json
+          - name: ENDPOINT_NAME
+            value_from: postgres
+          - name: LOG_LEVEL
+            value: INFO

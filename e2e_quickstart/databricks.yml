@@ -1,0 +1,112 @@
+# e2e_quickstart: Databricks Launchpad, an end-to-end platform quickstart on a fictional retailer (Lakeshore
+# Outfitters), planned for about $1,000 of list-price usage over 30 days.
+#
+# Deploy:  Open in Databricks (see README.md) or `databricks bundle deploy` in this folder, then run START_HERE.
+# Remove:  run TEARDOWN. It deletes what the launch created outside the bundle, then runs Destroy.
+#
+# Names are fixed, so a workspace holds one copy: bundle resources are "[e2e_quickstart] ...", the schema is
+# e2e_quickstart_launchpad, the app is e2e-quickstart-ops and the Lakebase project is e2e-quickstart-db.
+bundle:
+  name: e2e_quickstart
+  # lifecycle.depends_on (one copy per workspace) needs 1.23; the setup run's on_value_change trigger needs 1.30
+  databricks_cli_version: ">= 1.30.0"
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    description: >-
+      Existing Unity Catalog catalog for the workshop's schema. Defaults to `workspace`, the Free Edition catalog.
+      Lakehouse//RT can't read tables on Default Storage, so for the RT comparison use a catalog on your own cloud
+      storage. See "Use your own catalog" in README.md.
+    default: workspace
+  demo_id:
+    description: Value of the `launchpad` tag on every resource; FinOps attributes spend by it ([a-z0-9_-], ≤ 20 chars).
+    default: e2e_quickstart
+  notification_email:
+    description: Email for alerts, job failures and cost-guard notifications.
+    default: ${workspace.current_user.userName}
+  budget_usd:
+    description: Budget in USD at list price.
+    default: 1000
+  sql_warehouse_size:
+    default: Small
+  rt_warehouse_size:
+    default: Small
+  sql_auto_stop_mins:
+    default: 5
+  rt_auto_stop_mins:
+    default: 5
+  daily_cron:
+    description: Quartz cron for the daily heartbeat job.
+    default: "0 0 6 * * ?"
+  evening_cron:
+    description: Quartz cron for the evening cost guard.
+    default: "0 0 22 * * ?"
+  timezone:
+    default: UTC
+  schedule_pause_status:
+    description: >-
+      UNPAUSED runs the daily heartbeat and the evening cost guard after deploy, which the 30-day journey and the
+      budget guard need (an exception to the repository's paused-schedules rule; see README.md). Use PAUSED for test
+      deployments.
+    default: UNPAUSED
+  history_days:
+    default: 90
+  scale:
+    default: 1.0
+  data_mode:
+    description: synthetic | byod
+    default: synthetic
+  chat_model:
+    default: databricks-claude-sonnet-5-5
+  fast_model:
+    default: databricks-claude-haiku-5-5
+  app_name:
+    description: Databricks App name (lowercase letters, digits and hyphens, at most 30 characters).
+    default: e2e-quickstart-ops
+  lakebase_project:
+    default: e2e-quickstart-db
+  ai_backfill_days:
+    description: >-
+      Days of existing support tickets that the launch enriches with AI Functions (one batch, ≈ $25–30 one-time for
+      7 days). 0 skips it: the support pages then fill in as each daily run enriches its new tickets (cents/day).
+    default: "7"
+  app_idle_stop_minutes:
+    default: 30
+
+# No trigger_pause_status preset: the daily and evening jobs must run after deploy (see the schedule_pause_status
+# variable and "Exceptions to the repository rules" in README.md). Alert schedules stay PAUSED; the daily job
+# evaluates the alerts.
+presets:
+  name_prefix: "[e2e_quickstart] "
+  tags:
+    workshop: e2e_quickstart
+
+workspace:
+  root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
+
+sync:
+  # The app's prebuilt UI must be uploaded even if a .gitignore elsewhere matches "dist".
+  include:
+    - "apps/ops-console/frontend/dist/**"
+  # Git-ignored files (virtualenvs, node_modules, caches) are never synced; these are tracked but not needed in the
+  # workspace.
+  exclude:
+    - "tests/**"
+    - "apps/ops-console/frontend/src/**"
+    - "apps/ops-console/frontend/public/**"
+
+targets:
+  dev:
+    # Default target, used by Open in Databricks. No host: it deploys to the workspace it's opened in. No mode: the
+    # names are fixed, so a second deploy into the same workspace fails on the existing schema.
+    default: true
+
+  fevm:
+    # Base deployment workspace for the workshop team
+    workspace:
+      host: https://fevm-for-startups-demos.cloud.databricks.com
+    variables:
+      catalog: for_startups_demos_catalog

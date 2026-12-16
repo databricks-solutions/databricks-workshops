@@ -1,0 +1,25 @@
+# Lakeflow Spark Declarative Pipeline (medallion): bronze -> silver -> gold (+ AI Functions on tickets).
+# Libraries use a glob over src/pipeline/ so new gold_*.sql files (e.g. added by Genie Code in M3) are picked up.
+resources:
+  pipelines:
+    medallion:
+      name: launchpad-medallion
+      serverless: true
+      continuous: false
+      photon: true
+      channel: CURRENT
+      catalog: ${var.catalog}
+      schema: ${resources.schemas.launchpad.name}
+      configuration:
+        landing_root: /Volumes/${var.catalog}/${resources.schemas.launchpad.name}/landing
+        # Launch enriches the last N days of tickets with AI Functions in one batch (≈ $25–30 for 7 days); each daily
+        # run then enriches only its new tickets (cents).
+        ai_backfill_days: ${var.ai_backfill_days}
+        # schema holding the PII mask functions used by silver_customers (created by the launch job's bootstrap)
+        pii_mask_schema: ${var.catalog}.${resources.schemas.launchpad.name}
+      libraries:
+        - glob:
+            include: ../src/pipeline/**
+      tags:
+        launchpad: ${var.demo_id}
+        launchpad_module: pipeline

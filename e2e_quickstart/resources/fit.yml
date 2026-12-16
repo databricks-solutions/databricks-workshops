@@ -1,0 +1,59 @@
+resources:
+  jobs:
+    warehouse_fit:
+      name: launchpad-03-warehouse-fit
+      description: >-
+        Lakehouse//RT vs Serverless SQL on the same queries (synthetic archetypes), and optionally on this
+        workspace's own query history (fingerprint, RT eligibility, replay). Read-only. See docs/WAREHOUSE_FIT.md.
+      max_concurrent_runs: 1
+      timeout_seconds: 2700
+      performance_target: STANDARD
+      tags: {launchpad: "${var.demo_id}", launchpad_module: fit}
+      parameters:
+        - {name: catalog, default: "${var.catalog}"}
+        - {name: schema, default: "${resources.schemas.launchpad.name}"}
+        - {name: demo_id, default: "${var.demo_id}"}
+        - {name: files_root, default: "${workspace.file_path}"}
+        - {name: sql_warehouse_id, default: "${resources.sql_warehouses.sql.id}"}
+        - {name: rt_warehouse_id, default: "${resources.sql_warehouses.rt.id}"}
+        - {name: pipeline_id, default: "${resources.pipelines.medallion.id}"}
+        - {name: lakebase_project, default: "${var.lakebase_project}"}
+        - {name: app_name, default: "${var.app_name}"}
+        - {name: budget_usd, default: "${var.budget_usd}"}
+        - {name: notification_email, default: "${var.notification_email}"}
+        - {name: data_mode, default: "${var.data_mode}"}
+        - {name: history_days, default: "${var.history_days}"}
+        - {name: scale, default: "${var.scale}"}
+        - {name: chat_model, default: "${var.chat_model}"}
+        - {name: fast_model, default: "${var.fast_model}"}
+        # Warehouse Fit specific
+        - {name: mode, default: "synthetic"}
+        - {name: quick, default: "false"}
+        - {name: lookback_days, default: "14"}
+        - {name: max_patterns, default: "25"}
+        - {name: replays_per_pattern, default: "5"}
+        - {name: concurrency, default: "8"}
+        - {name: concurrency_seconds, default: "45"}
+        - {name: max_replay_usd, default: "10"}
+        - {name: replay, default: "true"}
+        - {name: source_warehouse_ids, default: ""}
+      environments:
+        - environment_key: lp
+          spec:
+            environment_version: "4"
+            dependencies: ["databricks-sdk==0.174.0", "psycopg[binary]>=3.2,<3.3"]
+      tasks:
+        - task_key: warehouse_fit
+          environment_key: lp
+          notebook_task:
+            notebook_path: ../src/notebooks/fit/warehouse_fit.py
+
+  dashboards:
+    warehouse_fit_dashboard:
+      display_name: "Launchpad · Warehouse Fit"
+      file_path: ../src/dashboards/warehouse_fit.lvdash.json
+      warehouse_id: ${resources.sql_warehouses.sql.id}
+      parent_path: /Workspace/Users/${workspace.current_user.userName}/e2e_quickstart
+      embed_credentials: true
+      dataset_catalog: ${var.catalog}
+      dataset_schema: ${resources.schemas.launchpad.name}
