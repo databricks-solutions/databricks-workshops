@@ -37,8 +37,31 @@ PLAN_BUCKETS: tuple[Bucket, ...] = (
     Bucket("reserve", "Reserve", 140, (), "reserve"),
 )
 
+# Steady pace (src/launchpad/pace.py, docs/BUDGET.md "Pace"): the same buckets, but most of the budget runs by itself
+# (the app always on, the hourly pulse's warehouse wake-ups, the Genie briefing), so less is left for your time.
+STEADY_PLAN_USD = {
+    "launch": 35, "heartbeat": 85, "warehousing": 360, "realtime": 45, "lakebase": 40, "apps": 345, "ai": 40,
+    "double_clicks": 20, "reserve": 30,
+}
+STEADY_LABELS = {
+    "heartbeat": "Platform heartbeat (daily job, hourly pulse, pipeline, guard)",
+    "warehousing": "Warehousing: pulse alerts, Genie briefing, your SQL / BI / Genie time",
+    "apps": "Apps (always on)",
+}
+
+
+def buckets(pace: str = "lean") -> tuple[Bucket, ...]:
+    """The plan for a pace: lean (default) or steady."""
+    if pace != "steady":
+        return PLAN_BUCKETS
+    return tuple(Bucket(b.key, STEADY_LABELS.get(b.key, b.label), STEADY_PLAN_USD[b.key], b.modules, b.shape)
+                 for b in PLAN_BUCKETS)
+
+
 _REFERENCE_TOTAL = sum(b.plan_usd for b in PLAN_BUCKETS)
 assert abs(_REFERENCE_TOTAL - REFERENCE_BUDGET_USD) < 1e-9, _REFERENCE_TOTAL
+assert abs(sum(STEADY_PLAN_USD.values()) - REFERENCE_BUDGET_USD) < 1e-9, sum(STEADY_PLAN_USD.values())
+assert set(STEADY_PLAN_USD) == {b.key for b in PLAN_BUCKETS}
 
 # modules not listed above (e.g. 'unattributed') count against the reserve.
 _MODULE_TO_BUCKET = {m: b.key for b in PLAN_BUCKETS for m in b.modules}
@@ -48,7 +71,7 @@ def bucket_for_module(module: str | None) -> str:
     return _MODULE_TO_BUCKET.get((module or "").lower(), "reserve")
 
 
-def scaled_plan(budget_usd: float) -> list[dict]:
+def scaled_plan(budget_usd: float, pace: str = "lean") -> list[dict]:
     """Bucket rows with planned USD scaled to `budget_usd`."""
     factor = float(budget_usd) / REFERENCE_BUDGET_USD
     return [
@@ -60,7 +83,7 @@ def scaled_plan(budget_usd: float) -> list[dict]:
             "planned_usd": round(b.plan_usd * factor, 6),
             "plan_pct": round(b.plan_usd / REFERENCE_BUDGET_USD, 6),
         }
-        for b in PLAN_BUCKETS
+        for b in buckets(pace)
     ]
 
 
@@ -75,12 +98,12 @@ def bucket_cumulative(bucket: Bucket, day: int, budget_usd: float, demo_days: in
     return total * min(d, demo_days) / demo_days
 
 
-def daily_plan(budget_usd: float, demo_days: int = DEMO_DAYS) -> list[dict]:
+def daily_plan(budget_usd: float, demo_days: int = DEMO_DAYS, pace: str = "lean") -> list[dict]:
     """Rows (bucket, day_index, planned_cumulative_usd) for day 0..demo_days, plus a TOTAL bucket per day."""
     rows: list[dict] = []
     for day in range(0, demo_days + 1):
         total = 0.0
-        for b in PLAN_BUCKETS:
+        for b in buckets(pace):
             cum = bucket_cumulative(b, day, budget_usd, demo_days)
             total += cum
             rows.append({"bucket": b.key, "day_index": day, "planned_cumulative_usd": round(cum, 6)})

@@ -1,0 +1,11 @@
+{
+  "title": "Lakeshore morning briefing",
+  "description": "Questions the Lakeshore Analyst Genie Agent answers each morning with steady pace (docs/BUDGET.md \"Pace\"). Edit them freely: keep each one answerable from the Genie Agent's tables, and keep the list short (each question is a few seconds of warehouse time).",
+  "questions": [
+    "What was total net revenue on the latest order date, and how does it compare with the same weekday one week earlier?",
+    "Which three product categories had the most net revenue over the last 7 days?",
+    "Which region's net revenue changed the most over the last 7 days compared with the 7 days before?",
+    "How many negative support tickets were there over the last 7 days, by AI category?",
+    "How many customers are at high churn risk in each region?"
+  ]
+}

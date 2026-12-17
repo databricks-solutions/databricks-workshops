@@ -38,7 +38,7 @@ files_root = _lp_files_root()
 
 # Exact resource ids passed by the job (bundle references) — used instead of name lookups.
 for _k in ("setup_job_id", "launch_job_id", "daily_job_id", "evening_guard_job_id", "warehouse_fit_job_id",
-           "executive_dashboard_id", "finops_dashboard_id", "warehouse_fit_dashboard_id", "genie_space_id",
+           "pulse_job_id", "executive_dashboard_id", "finops_dashboard_id", "warehouse_fit_dashboard_id", "genie_space_id",
            "app_idle_stop_minutes"):
     try:
         cfg.extra[_k] = dbutils.widgets.get(_k)

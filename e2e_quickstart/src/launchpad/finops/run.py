@@ -12,6 +12,7 @@ from collections.abc import Callable
 from typing import Any
 
 from .. import api
+from .. import pace as pace_mod
 from .. import state as state_mod
 from . import forecast, guard, usage, writers
 
@@ -69,7 +70,7 @@ def run_finops(
         writers.write_all(execute, writers.ddl(cfg.catalog, cfg.schema))
         writers.write_all(execute, [
             writers.usage_refresh_sql(cfg.catalog, cfg.schema, select_sql),
-            writers.plan_refresh_sql(cfg.catalog, cfg.schema, cfg.budget_usd),
+            writers.plan_refresh_sql(cfg.catalog, cfg.schema, cfg.budget_usd, pace_mod.mode(st)),
         ])
         daily_rows = execute(writers.daily_attributed_sql(cfg.catalog, cfg.schema))
     else:

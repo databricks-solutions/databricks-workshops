@@ -35,10 +35,11 @@ JOB_LAUNCH = deployed("launchpad-01-launch")
 JOB_DAILY = deployed("launchpad-02-daily")
 JOB_WAREHOUSE_FIT = deployed("launchpad-03-warehouse-fit")
 JOB_EVENING_GUARD = deployed("launchpad-04-evening-guard")
-ALL_JOBS = (JOB_SETUP, JOB_LAUNCH, JOB_DAILY, JOB_WAREHOUSE_FIT, JOB_EVENING_GUARD)
+JOB_PULSE = deployed("launchpad-05-pulse")  # hourly in store hours, steady pace only (src/launchpad/pace.py)
+ALL_JOBS = (JOB_SETUP, JOB_LAUNCH, JOB_DAILY, JOB_WAREHOUSE_FIT, JOB_EVENING_GUARD, JOB_PULSE)
 # state["resources"]["jobs"] key of each job
 JOB_KEYS = {JOB_SETUP: "setup", JOB_LAUNCH: "launch", JOB_DAILY: "daily", JOB_WAREHOUSE_FIT: "warehouse_fit",
-            JOB_EVENING_GUARD: "evening_guard"}
+            JOB_EVENING_GUARD: "evening_guard", JOB_PULSE: "pulse"}
 
 DASHBOARD_EXECUTIVE = deployed("Launchpad · Executive Overview")
 DASHBOARD_FINOPS = deployed("Launchpad · FinOps & Spend")

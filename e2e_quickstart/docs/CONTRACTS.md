@@ -13,7 +13,7 @@ Every component MUST follow this file. If you need to change a contract, change 
 | Serverless SQL warehouse | `Launchpad Serverless SQL` (resource key `sql`) |
 | Lakehouse Real-Time (Lakehouse//RT, Beta) warehouse | `Launchpad Lakehouse RT` (resource key `rt`) |
 | Pipeline | `launchpad-medallion` (resource key `medallion`) |
-| Jobs | `launchpad-00-setup` (`setup`, run by the deploy through `job_runs.setup_run`), `launchpad-01-launch` (`launch`), `launchpad-02-daily` (`daily`), `launchpad-03-warehouse-fit` (`warehouse_fit`), `launchpad-04-evening-guard` (`evening_guard`) |
+| Jobs | `launchpad-00-setup` (`setup`, run by the deploy through `job_runs.setup_run`), `launchpad-01-launch` (`launch`), `launchpad-02-daily` (`daily`), `launchpad-03-warehouse-fit` (`warehouse_fit`), `launchpad-04-evening-guard` (`evening_guard`), `launchpad-05-pulse` (`pulse`; hourly in store hours, steady pace only) |
 | Lakebase Autoscaling project | `e2e-quickstart-db` (`${var.lakebase_project}`), branch `production`, endpoint `primary`, Postgres database `databricks_postgres` (the project's built-in default DB; resource path `projects/<p>/branches/production/databases/databricks-postgres`) |
 | App | `e2e-quickstart-ops` (`${var.app_name}`) |
 | Dashboards | `Launchpad · Executive Overview` (bundle key `executive_dashboard`), `Launchpad · FinOps & Spend` (`finops_dashboard`), `Launchpad · Warehouse Fit` (`warehouse_fit_dashboard`) — bundle resource keys must be unique across ALL resource types |
@@ -85,7 +85,7 @@ Path: `/Volumes/<catalog>/<schema>/state/launchpad_state.json`, read/written ONL
              "scale": 1.0, "chat_model": "...", "fast_model": "..."},
   "resources": {
     "sql_warehouse_id": "...", "rt_warehouse_id": "...", "pipeline_id": "...",
-    "jobs": {"launch": 0, "daily": 0, "warehouse_fit": 0, "evening_guard": 0},
+    "jobs": {"launch": 0, "daily": 0, "warehouse_fit": 0, "evening_guard": 0, "pulse": 0},
     "dashboards": {"executive": "...", "finops": "...", "warehouse_fit": "..."},
     "genie_space_id": "...",
     "app": {"name": "...", "url": "...", "sp_client_id": "..."},
@@ -97,12 +97,16 @@ Path: `/Volumes/<catalog>/<schema>/state/launchpad_state.json`, read/written ONL
   "missions": {"M0": {"status": "done|pending|failed", "verified_at": "ISO-8601", "detail": "..."}},
   "chapters": {"1": {"status": "running|done|failed", "run_id": 0, "tasks": ["..."], "started_at": "ISO-8601",
                      "finished_at": "ISO-8601", "done_at": "ISO-8601", "checks": [], "failed_tasks": []}},
-  "launch_complete_at": "ISO-8601 | null"
+  "launch_complete_at": "ISO-8601 | null",
+  "pace": {"mode": "lean|steady", "timezone": "UTC", "start_hour": 8, "end_hour": 18, "briefing_hour": 8,
+           "set_at": "ISO-8601", "set_by": "user@example.com | cost guard", "reason": "..."}
 }
 ```
 Rules: anything created outside the bundle MUST be appended to `registry`; any workspace setting changed MUST be
 recorded in `settings_changes` (teardown restores `before`). `launch_complete_at` is set the first time M0 passes and
 never unset; `state.launch_complete()` (it, or M0 `done` on older deployments) opens the daily job's gate (§12).
+`pace` is absent until someone picks one (absent = lean); only `src/launchpad/pace.py` (`set_pace`) and the cost
+guard's safe mode write it (§13). `populate_state` never touches it, so re-running chapter 1 keeps the pace.
 
 ## 6. Data contract
 
@@ -175,7 +179,9 @@ Created by the deploy-time setup job and again by the launch job (not the pipeli
 Revenue, Units, Orders, AOV, Margin, Margin %), UC column masks on raw PII in `silver_customers` (email, phone, street;
 unmasked only for members of account group `launchpad_pii_readers`), grants.
 
-Ops/FinOps/Fit tables (regular Delta, owned by their jobs): `ops_daily_brief`, `fin_usage_daily`, `fin_budget_plan`,
+Ops/FinOps/Fit tables (regular Delta, owned by their jobs): `ops_daily_brief`, `genie_briefings` (steady pace's morning
+briefing: `briefing_date, briefed_at, position, question, answer, status, generated_sql, conversation_id, message_id`),
+`fin_usage_daily`, `fin_budget_plan`,
 `fin_guard_events`, `fit_runs`, `fit_results`, `fit_recommendations`, `fit_history_patterns`,
 `fit_engine_stats(run_id, engine, metric, value, unit, detail)` (QPS, p50/p95/p99 under concurrency, cold start).
 `fit_results.query_id` = archetype name (synthetic) or `h_<fingerprint8>` (history); warm-up runs are excluded.
@@ -214,7 +220,8 @@ Runtime-only values (Genie Agent id, synced table name) are read from the state 
 | `resources/foundation.yml` | coordinator | schema, volumes |
 | `resources/warehouses.yml` | coordinator | `sql`, `rt` warehouses |
 | `resources/lakebase.yml` | coordinator | postgres project/branch/endpoint/database |
-| `resources/jobs.yml` | coordinator | `launch`, `daily`, `evening_guard` jobs |
+| `resources/jobs.yml` | coordinator | `setup`, `launch`, `daily`, `evening_guard`, `pulse` jobs |
+| `resources/pulse.yml` | ops | steady pace's alerts: `live_orders`, `genie_briefing` (evaluated by the `pulse` job) |
 | `resources/pipeline.yml` | data | `medallion` pipeline |
 | `resources/app.yml` | app | `ops` app |
 | `resources/fit.yml` | fit | `warehouse_fit` job + `warehouse_fit` dashboard |
@@ -349,3 +356,20 @@ exactly one chapter, and a chapter's upstream tasks are in it or an earlier one 
   complete they're Excluded (no failure emails, no daily data). `cost_guard` also depends on `launch_gate`, so it
   always runs; a second If/else, `alerts_ready` (after the cost guard), gates the three data alerts; the spend alerts
   always run; `track_missions` is excluded with the data tasks.
+
+## 13. Pace (lean or steady)
+`src/launchpad/pace.py`; user docs in docs/BUDGET.md "Pace". The state file's `pace` record is the only switch:
+- **lean** (default, or no record): nothing below runs.
+- **steady**: the app's watchdog never self-stops and `server/traffic.py` places ≈ 30 orders an hour in Lakebase
+  during store hours (`start_hour`–`end_hour` inclusive, in `timezone`); the evening guard doesn't stop the app for
+  being idle; `fin_budget_plan` uses the steady buckets (`finops/plan.py`).
+- **Pulse job** `launchpad-05-pulse`: deployed with schedule `0 30 8-18 * * ?` PAUSED. `set_pace` rewrites the
+  schedule (cron from the store hours, the pace's time zone, UNPAUSED for steady / PAUSED for lean); the daily gate
+  and the lean pulse gate re-apply it (`pace.reconcile`), because a redeploy restores the bundle's PAUSED schedule.
+  Tasks: `pulse_gate` (`ops/gate.py` with `job=pulse`, never fails; task values `steady`, `pipeline_idle`,
+  `briefing_due`; starts the app if it's stopped) → `steady` → `lakebase_export` → `pipeline_refresh` (skipped while
+  another update runs) and `alert_live_orders`; `briefing_due` → `genie_briefing` (`ops/genie_briefing.py`, questions
+  in `src/genie/briefing.json`, one Genie conversation, rows in `genie_briefings`) → `alert_genie_briefing` (emails
+  `{{QUERY_RESULT_TABLE}}`). The job references no Genie Agent id (the briefing reads it from the state file):
+  a reference would make a cycle with the deploy-time setup run.
+- **Safe mode** (≥ 90%) adds `set_pace_lean`: the record becomes lean (`set_by: cost guard`) and the pulse pauses.

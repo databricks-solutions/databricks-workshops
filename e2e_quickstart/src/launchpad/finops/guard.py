@@ -6,8 +6,11 @@ Modes
   evening  after the working day: stop the app and demo warehouses only when they are idle, enforce time boxes
            (registry entries with `expires_at`), and also apply SAFE MODE when >= 90%.
 
-SAFE MODE (>= 90%) pauses the daily job schedule, stops the app and both demo warehouses regardless of activity,
-and deletes optional endpoints (registry entries flagged `optional`).
+SAFE MODE (>= 90%) pauses the daily job schedule, switches steady pace back to lean (pausing the pulse job), stops
+the app and both demo warehouses regardless of activity, and deletes optional endpoints (registry entries flagged
+`optional`).
+
+Steady pace (src/launchpad/pace.py) keeps the app on: the evening guard doesn't stop it for being idle.
 
 Idle rules (coordinator contract)
   app       stop only if RUNNING and (heartbeat last_activity older than idle_stop_minutes, OR the heartbeat is
@@ -136,7 +139,7 @@ def optional_entries(state: dict) -> list[dict]:
 # ---------------------------------------------------------------- plan + execute ----------------------------------
 @dataclass
 class Action:
-    name: str  # pause_daily_schedule | stop_app | stop_warehouse | delete_registry_entry
+    name: str  # pause_daily_schedule | set_pace_lean | stop_app | stop_warehouse | delete_registry_entry
     target: str
     reason: str
     status: str = "planned"  # planned | done | noop | skipped | failed
@@ -240,6 +243,24 @@ def _pause_daily(ctx: GuardContext, act: Action) -> None:
     act.status = "done"
 
 
+def _set_pace_lean(ctx: GuardContext, act: Action) -> None:
+    from .. import pace
+
+    rec = pace.get(ctx.state)
+    pulse_id = (ctx.state.get("resources", {}).get("jobs") or {}).get("pulse")
+    if rec["mode"] == pace.LEAN:
+        act.status = "noop"
+        return
+    if ctx.dry_run:
+        return
+    rec.update(mode=pace.LEAN, set_at=ctx.now.replace(microsecond=0).isoformat(), set_by="cost guard",
+               reason=act.reason)
+    ctx.state["pace"] = rec
+    if pulse_id:
+        act.detail = f"pulse schedule {pace.apply_schedule(ctx.w, pulse_id, rec)}"
+    act.status = "done"
+
+
 def _stop_app(ctx: GuardContext, act: Action, name: str) -> None:
     running, _ = _app_status(ctx, name)
     if not running:
@@ -263,6 +284,12 @@ def _stop_warehouse(ctx: GuardContext, act: Action, wid: str) -> None:
     act.status = "done"
 
 
+def _steady(ctx: GuardContext) -> bool:
+    from .. import pace
+
+    return pace.is_steady(ctx.state)
+
+
 def plan_actions(ctx: GuardContext, mode: str, level_pct: float) -> list[Action]:
     """Decide what to do. Pure w.r.t. ctx.dry_run (probing is read-only)."""
     actions: list[Action] = []
@@ -275,6 +302,8 @@ def plan_actions(ctx: GuardContext, mode: str, level_pct: float) -> list[Action]
         if (res.get("jobs") or {}).get("daily"):
             actions.append(Action("pause_daily_schedule", f"job {res['jobs']['daily']}",
                                   f"spend at {level_pct:.0%} of budget (>= 90%)"))
+        if _steady(ctx):
+            actions.append(Action("set_pace_lean", "pace", f"spend at {level_pct:.0%} of budget (>= 90%)"))
         app_name = (res.get("app") or {}).get("name") or ctx.cfg.app_name
         if app_name:
             actions.append(Action("stop_app", app_name, f"spend at {level_pct:.0%} of budget (>= 90%)"))
@@ -291,7 +320,7 @@ def plan_actions(ctx: GuardContext, mode: str, level_pct: float) -> list[Action]
             actions.append(Action("delete_registry_entry", f"{e.get('type')}:{e.get('id')}",
                                   f"time box expired at {e.get('expires_at')}", entry=e))
         app_name = (res.get("app") or {}).get("name") or ctx.cfg.app_name
-        if app_name:
+        if app_name and not _steady(ctx):  # steady pace keeps the app on
             running, since = _app_status(ctx, app_name)
             idle_min = float((ctx.state.get("config") or {}).get("app_idle_stop_minutes")
                              or DEFAULT_IDLE_STOP_MINUTES)
@@ -316,6 +345,8 @@ def execute_actions(ctx: GuardContext, actions: list[Action]) -> list[Action]:
         try:
             if act.name == "pause_daily_schedule":
                 _pause_daily(ctx, act)
+            elif act.name == "set_pace_lean":
+                _set_pace_lean(ctx, act)
             elif act.name == "stop_app":
                 _stop_app(ctx, act, act.target)
             elif act.name == "stop_warehouse":

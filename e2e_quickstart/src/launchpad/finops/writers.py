@@ -57,13 +57,13 @@ def usage_refresh_sql(catalog: str, schema: str, select_sql: str, days: int = RE
     )
 
 
-def plan_refresh_sql(catalog: str, schema: str, budget_usd: float) -> str:
-    """Overwrite fin_budget_plan with the scaled bucket plan and the daily cumulative plan."""
+def plan_refresh_sql(catalog: str, schema: str, budget_usd: float, pace: str = "lean") -> str:
+    """Overwrite fin_budget_plan with the scaled bucket plan (for the pace) and the daily cumulative plan."""
     from .plan import daily_plan, scaled_plan
 
-    buckets = {b["bucket"]: b for b in scaled_plan(budget_usd)}
+    buckets = {b["bucket"]: b for b in scaled_plan(budget_usd, pace)}
     rows = []
-    for d in daily_plan(budget_usd):
+    for d in daily_plan(budget_usd, pace=pace):
         b = buckets.get(d["bucket"], {"label": "Total", "modules": "", "shape": "total", "planned_usd": 0.0,
                                        "plan_pct": 1.0})
         rows.append((

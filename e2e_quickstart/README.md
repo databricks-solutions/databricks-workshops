@@ -27,8 +27,8 @@ An **Open in Databricks** button will appear here once this workshop is merged a
 | Schema, with volumes `landing`, `reports` and `state` | `e2e_quickstart_launchpad`, in the catalog `workspace` unless you choose another ([Use your own catalog](#use-your-own-catalog)) |
 | Two SQL warehouses: Serverless SQL and Lakehouse//RT (Small, 5-minute auto-stop) | `[e2e_quickstart] Launchpad Serverless SQL`, `[e2e_quickstart] Launchpad Lakehouse RT` |
 | The medallion pipeline (serverless) | `[e2e_quickstart] launchpad-medallion` |
-| Five jobs: setup (run during the deploy), launch, daily heartbeat, Warehouse Fit, evening cost guard | `[e2e_quickstart] launchpad-00-setup` … `-04-evening-guard` |
-| Three AI/BI dashboards and six alerts (revenue drop, sentiment spike, data quality, spend 50/80/100%) | `[e2e_quickstart] Launchpad · …` |
+| Six jobs: setup (run during the deploy), launch, daily heartbeat, Warehouse Fit, evening cost guard, and the hourly pulse (paused unless you choose [steady pace](#pace-lean-or-steady)) | `[e2e_quickstart] launchpad-00-setup` … `-05-pulse` |
+| Three AI/BI dashboards and eight alerts (revenue drop, sentiment spike, data quality, spend 50/80/100%; live orders and the Genie morning briefing for steady pace) | `[e2e_quickstart] Launchpad · …` |
 | The Ops Console app | `e2e-quickstart-ops` |
 | The Lakebase project | `e2e-quickstart-db` |
 | The Genie Agent, created after the setup job has built its tables (today's data and one pipeline run, about 10 minutes, because Genie needs its tables to exist) | `[e2e_quickstart] Launchpad · Lakeshore Analyst`, in `/Users/<you>/e2e_quickstart` |
@@ -184,14 +184,29 @@ setup job (today's data and one pipeline run, so the Genie Agent has its tables)
 measured). Most of the
 budget is reserved for *your* exploration time on warehouses, Genie, Genie Code and the app.
 
+### Pace: lean or steady
+
+The **pace** decides how much of the budget runs on its own. Pick it after the launch (START_HERE widget 9,
+`@launchpad-finops`, or `launchpad pace steady` from a terminal) and change it any time; nothing is redeployed.
+
+| Pace | What runs by itself | Runs by itself over 30 days | For |
+|---|---|---|---|
+| **lean** (default) | the daily heartbeat and the evening guard; the app sleeps when idle | ≈ $80–95 (measured) | 6–12 hands-on hours a week |
+| **steady** | the app stays on and takes about 30 store orders an hour during store hours; the hourly pulse job exports them through the pipeline and checks a live-orders alert; the Genie Agent emails a morning briefing | ≈ $750–800 (estimate) | 1–2 hands-on hours a week, for example a guided evaluation |
+
+Store hours default to 08:00–18:59 in the time zone you pick. At 90% of the budget the cost guard switches back to
+lean. Details and the line-by-line estimate: [docs/BUDGET.md](docs/BUDGET.md#pace-lean-or-steady).
+
 **What bills while it exists:**
-- the app, while it runs (about $0.48/h); it sleeps after 30 idle minutes;
+- the app, while it runs (about $0.48/h); with lean pace it sleeps after 30 idle minutes, with steady pace it stays on;
 - the Lakebase project's compute, which scales to zero after 5 idle minutes (storage bills while the project exists);
 - the two warehouses, while they run; they auto-stop after 5 idle minutes;
-- the daily and evening jobs, which run on schedule until you run TEARDOWN or set `schedule_pause_status: PAUSED`.
+- the daily and evening jobs, which run on schedule until you run TEARDOWN or set `schedule_pause_status: PAUSED`;
+- with steady pace, the hourly pulse job during store hours.
 
 **Guardrails:** spend is tracked on **Launchpad · FinOps & Spend**, with email alerts at 50/80/100% of budget. At 90%
-the **cost guard** enters safe mode (pauses schedules, stops the app and warehouses, deletes optional endpoints).
+the **cost guard** enters safe mode (pauses schedules, switches steady pace back to lean, stops the app and
+warehouses, deletes optional endpoints).
 Optional endpoints from the double-click missions are deleted after 24 hours.
 
 ## Exceptions to the repository rules
@@ -201,7 +216,7 @@ This workshop runs for 30 days and compares two warehouse types, so it departs f
 
 | Rule | What this workshop does instead, and why |
 |---|---|
-| Schedules start paused | The daily heartbeat (06:00 UTC) and the evening cost guard (22:00 UTC) run after deploy: the 30-day journey needs fresh data every day, and the cost guard enforces the budget. Set `schedule_pause_status: PAUSED` to turn them off. Alert schedules stay paused; the daily job evaluates the alerts. Until the launch is complete (chapter 5), a gate skips the daily job's data tasks, so only the cost guard runs. |
+| Schedules start paused | The daily heartbeat (06:00 UTC) and the evening cost guard (22:00 UTC) run after deploy: the 30-day journey needs fresh data every day, and the cost guard enforces the budget. Set `schedule_pause_status: PAUSED` to turn them off. Alert schedules stay paused; the daily job evaluates the alerts. Until the launch is complete (chapter 5), a gate skips the daily job's data tasks, so only the cost guard runs. The hourly pulse job deploys paused; it runs only if you choose steady pace, which unpauses it. |
 | Use the Serverless Starter Warehouse, or create one at 2X-Small with 1-minute auto-stop | Two Small warehouses (Serverless SQL and Lakehouse//RT) with 5-minute auto-stop: the Warehouse Fit report compares the two at the same size, and FinOps tracks spend per warehouse. |
 | Free Edition is the base case | Needs a trial or company workspace and the Lakehouse//RT Beta (see [Requirements](#requirements)). |
 | Only models in `ALLOWED_MODELS` | The app's assistant uses Claude Sonnet 5.5 (chat with tool calls) and Claude Haiku 5.5; this workshop adds both to `ALLOWED_MODELS`. |
@@ -222,6 +237,8 @@ these, which the launch and the missions create through the API:
 - Genie Code skills that an older version of this workshop installed in `/Users/<you>/.assistant/skills/launchpad-*`
   (this version installs nothing);
 - Lakebase branches made in the missions (they go with the Lakebase project) and the synced table;
+- with steady pace, nothing extra: the briefing's Genie conversations go with the Genie Agent, and the pulse job and its
+  alerts are bundle resources;
 - what the optional M16 missions create (serving endpoint, registered model and MLflow experiment, Delta share and
   recipient);
 - workspace settings the launch changed (TEARDOWN restores them).
@@ -272,7 +289,7 @@ tests/                                 unit tests (no workspace) and an end-to-e
 | Preflight: *catalog uses Default Storage* | Pick (or create) a catalog with its own storage root: see [Use your own catalog](#use-your-own-catalog). |
 | Preflight: *Lakehouse RT preview is off* | Ask your account team to enable the Lakehouse//RT Beta, then a workspace admin turns on **Lakehouse RT** under **Previews**. |
 | `SCHEMA_ALREADY_EXISTS` at deploy | The workshop is already deployed in this workspace, maybe by someone else. Use that copy, or ask whoever deployed it to run TEARDOWN. Nothing was created. |
-| The app says it's stopped | It sleeps after 30 idle minutes to save money: Compute → Apps → `e2e-quickstart-ops` → **Start**. |
+| The app says it's stopped | With lean pace it sleeps after 30 idle minutes to save money: Compute → Apps → `e2e-quickstart-ops` → **Start**. With steady pace the next hourly pulse starts it again. |
 | The deploy fails at `job_runs.setup_run` | The deploy-time setup job failed, most often its preflight (the run says what to fix). Open the run link in the deploy output, fix it, and deploy again: the setup runs again on the next deploy. |
 | Something failed in a chapter (or the launch job) | Open the job run link the cell printed → the failed task → **Diagnose Error**. Fix it, then click **Repair run**, or run the chapter's cell again. Every task is idempotent. Or ask `@launchpad-start Chapter 2 failed. Find out why, fix it and resume.` |
 | *Another run of the launch job is in progress* | Someone ran the whole launch job (or a chapter in another tab). Wait for it to finish, then run the cell again. |

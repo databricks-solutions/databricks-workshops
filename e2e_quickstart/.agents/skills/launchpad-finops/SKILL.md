@@ -1,6 +1,6 @@
 ---
 name: launchpad-finops
-description: Answer cost and budget questions for Launchpad — spend to date by module/product, projection to day 30, what's running, guardrail status — and adjust guardrails safely. Use for "how much have I spent", "budget", "cost", "DBUs", "what is running", "safe mode".
+description: Answer cost and budget questions for Launchpad — spend to date by module/product, projection to day 30, what's running, guardrail status — and adjust guardrails safely, including the pace (lean or steady, which sets how much of the budget runs on its own). Use for "how much have I spent", "budget", "cost", "DBUs", "what is running", "safe mode", "pace", "steady", "keep it running".
 ---
 
 # Launchpad FinOps (mission M14)
@@ -66,13 +66,24 @@ and join `system.billing.list_prices` (`price_end_time IS NULL`) for USD.
 ## Unit costs to quote
 List prices measured in a test workspace (AWS us-east-1, Dec 2026); yours may differ. Serverless SQL Small ≈ $8.40/h ·
 Lakehouse Real-Time (Lakehouse//RT, Beta) Small ≈ $5.88/h (the 30% lower RT DBU rate until 2027-01-31 was observed in
-that workspace's billing data) · App ≈ $0.48/h while running (sleeps after 30 idle min) · Lakebase ≈ $0.11 per CU-hour
+that workspace's billing data) · App ≈ $0.48/h while running (sleeps after 30 idle min with lean pace; always on with steady) · Lakebase ≈ $0.11 per CU-hour
 (scales to zero) · jobs & pipeline serverless $0.45/DBU.
 
 ## Guardrails you can explain or run
 - Alerts at 50/80/100% of budget email the owner. At 90% the cost guard enters **safe mode** (pauses the daily
-  job, stops the app and warehouses, deletes optional endpoints).
+  job, switches steady pace back to lean, stops the app and warehouses, deletes optional endpoints).
 - Run a status check: notebook `{ctx["files_root"]}/src/notebooks/ops/cost_guard` with `mode=status`.
 - Account admins can add an account **budget** (Account console → Usage → Budgets, filter tag `launchpad`) and a
   Unity Gateway budget with *Block usage* for Genie Code (approximate, not a hard block).
 Never pause/stop/delete anything yourself unless the user asks; prefer explaining the guardrail.
+
+## Pace: lean (default) or steady
+`from launchpad import pace; pace.status()` shows the pace, the pulse job's schedule and the 30-day estimate.
+**lean**: the app sleeps when idle, the platform runs once a day (≈ $80–95 of the month by itself). **steady**: the
+app stays on and takes ≈ 30 store orders an hour in store hours, the hourly pulse job (`launchpad-05-pulse`) exports
+them through the pipeline and checks the live-orders alert, and the Genie Agent emails a morning briefing
+(questions in `src/genie/briefing.json`): ≈ $750–800 by itself, for people with 1–2 hands-on hours a week.
+Switch only when the user asks, after showing the estimate:
+`pace.set_pace(new_mode="steady", timezone="America/New_York", start_hour=8, end_hour=18)` or
+`pace.set_pace(new_mode="lean")`. Steady needs the launch complete. A redeploy pauses the pulse; the daily job's
+gate turns it back on. Details: `{ctx["quickstart_root"]}/docs/BUDGET.md`, "Pace".

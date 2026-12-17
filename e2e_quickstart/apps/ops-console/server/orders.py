@@ -50,15 +50,19 @@ def _num(v: Any) -> Any:
     return float(v) if isinstance(v, Decimal) else v
 
 
+CATALOG_TTL_S = 86400  # products/stores change at most daily; with steady pace the app runs all day, and a shorter
+                       # TTL would wake the Lakehouse//RT warehouse every hour just for this list
+
+
 def catalog(force: bool = False) -> dict:
-    """Products + stores from the lakehouse via Lakehouse//RT (cached 60 minutes)."""
+    """Products + stores from the lakehouse via Lakehouse//RT (cached a day; failures 10 minutes)."""
     global _catalog
     s = settings()
     if s.mock:
         return mock.catalog()
     with _catalog_lock:  # single-flight; failures are cached too (10 min) so errors never re-query per page load
         if _catalog and not force:
-            ttl = 3600 if _catalog[1].get("products") else 600
+            ttl = CATALOG_TTL_S if _catalog[1].get("products") else 600
             if time.time() - _catalog[0] < ttl:
                 return _catalog[1]
         return _load_catalog()

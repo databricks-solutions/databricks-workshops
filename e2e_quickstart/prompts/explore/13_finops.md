@@ -100,3 +100,17 @@ at 90% (in order), what it never touches, and the last 10 guard events. Don't ch
 on the launchpad tag, with email alerts at 50% and 100% of my Launchpad budget, and a Unity Gateway budget for Genie
 Code. Explain how these differ from the demo's own alerts and why Block usage is approximate.
 ```
+
+### X-FIN-8 · Steady pace: keep the platform running between sessions
+- **Level:** Build
+- **Time:** 10 min
+- **Cost:** ~$25 a day while it's on (estimate; the always-on app and the hourly pulse's warehouse wake-ups)
+- **Skills:** `launchpad-finops`
+- **Creates:** nothing new: it turns on the pulse job's schedule, keeps the app on and starts the Genie briefing email
+- **Undo:** `@launchpad-finops switch back to lean pace` (the cost guard also does it at 90% of the budget)
+
+```text
+@launchpad-finops Show my current pace and the 30-day estimate for steady pace with store hours 8 to 18 in
+<my time zone>. Explain what steady pace runs (the app, store orders, the hourly pulse, the Genie morning briefing)
+and what it costs per day. If I confirm, switch to steady pace and show the pulse job's new schedule.
+```

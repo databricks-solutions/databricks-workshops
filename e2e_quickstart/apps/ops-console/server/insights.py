@@ -138,7 +138,7 @@ def links(st: dict | None = None) -> list[dict]:
     pid = s.pipeline_id or res.get("pipeline_id")
     add("Data", "Pipeline · launchpad-medallion", f"/pipelines/{pid}" if pid else None, pid, "pipeline")
     for key, label in (("launch", "Job · launch"), ("daily", "Job · daily"), ("warehouse_fit", "Job · warehouse fit"),
-                       ("evening_guard", "Job · evening guard")):
+                       ("evening_guard", "Job · evening guard"), ("pulse", "Job · pulse (steady pace)")):
         jid = state.job_id(key) if key in ("daily", "warehouse_fit") else (res.get("jobs") or {}).get(key)
         add("Jobs", label, f"/jobs/{jid}" if jid else None, str(jid) if jid else None, "job")
     sql_id = s.sql_warehouse_id or res.get("sql_warehouse_id")

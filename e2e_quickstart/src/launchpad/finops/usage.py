@@ -26,6 +26,7 @@ JOB_MODULES = {
     "daily": "jobs",
     "warehouse_fit": "fit",
     "evening_guard": "finops",
+    "pulse": "jobs",       # steady pace (src/launchpad/pace.py)
 }
 ATTRIBUTION_ORDER = ("tag", "warehouse_id", "job_id", "pipeline_id", "app", "lakebase_project", "endpoint")
 

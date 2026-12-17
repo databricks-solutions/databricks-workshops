@@ -85,11 +85,11 @@ flowchart LR
 | Serverless SQL warehouse `Launchpad Serverless SQL` (Small, auto-stop 5m, 1 cluster) | SQL | bundle |
 | Lakehouse Real-Time warehouse `Launchpad Lakehouse RT` (Small, auto-stop 5m) | SQL | bundle |
 | SDP pipeline `launchpad-medallion` (serverless, triggered) | Lakeflow | bundle |
-| Jobs `launchpad-00-setup` (run during the deploy), `launchpad-01-launch`, `launchpad-02-daily`, `launchpad-03-warehouse-fit`, `launchpad-04-evening-guard` | Lakeflow Jobs | bundle |
+| Jobs `launchpad-00-setup` (run during the deploy), `launchpad-01-launch`, `launchpad-02-daily`, `launchpad-03-warehouse-fit`, `launchpad-04-evening-guard`, `launchpad-05-pulse` (steady pace only) | Lakeflow Jobs | bundle |
 | Lakebase Autoscaling project `e2e-quickstart-db` (0.5–2 CU, scale-to-zero 5m, purge on destroy) | Lakebase | bundle |
 | Dashboards: Executive, FinOps, Warehouse Fit | AI/BI | bundle |
-| SQL alerts: revenue drop, sentiment spike, data quality, spend 50/80/100% | DBSQL | bundle |
-| App `e2e-quickstart-ops` (FastAPI + React, MEDIUM, self-sleeps when idle) | Apps | bundle |
+| SQL alerts: revenue drop, sentiment spike, data quality, spend 50/80/100%; live orders and Genie morning briefing (steady pace) | DBSQL | bundle |
+| App `e2e-quickstart-ops` (FastAPI + React, MEDIUM, self-sleeps when idle; always on with steady pace) | Apps | bundle |
 | Genie Agent `Launchpad · Lakeshore Analyst`, in `/Users/<me>/e2e_quickstart` | Genie | bundle, after the deploy-time setup job built its tables |
 | Synced table `gold_customer_360` → Lakebase | Lakebase | launch job (needs source) |
 | Metric view `mv_lakeshore_sales`, column masks, grants | UC | setup job (metric view) and launch job |

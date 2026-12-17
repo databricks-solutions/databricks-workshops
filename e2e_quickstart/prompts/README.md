@@ -8,7 +8,7 @@ so the result is predictable even though Genie Code's wording varies from run to
 |---|---|---|
 | **Start** | [start.md](start.md) | The guided setup: Genie Code builds Launchpad with you, one chapter at a time (Ch1 Land the data → Ch5 Optimize and verify) |
 | **Missions** | [missions.md](missions.md) | The 30-day journey, M0–M17, one prompt per mission and a checkpoint for each ([../docs/MISSIONS.md](../docs/MISSIONS.md)) |
-| **Explore** | [explore/](#explore-index) | 97 further-exploration prompts in 14 areas, choose your own adventure: go deeper wherever you like |
+| **Explore** | [explore/](#explore-index) | 98 further-exploration prompts in 14 areas, choose your own adventure: go deeper wherever you like |
 
 Not sure what to do next? Ask Genie Code `@launchpad-explore what next?`, or `@launchpad-explore show me
 everything about dashboards`. It offers three paths (an Explore, a Build and a Stretch prompt) that fit what you've
@@ -98,10 +98,10 @@ reused. The first skill in **Skills** is the one the prompt mentions.
 | 10 | [Apps](explore/10_apps.md): the Ops Console's wiring, logs, identity, endpoints, cost, a second app | 7 | Ch3 | `launchpad-app` |
 | 11 | [AI](explore/11_ai.md): AI Functions, AI Playground, extraction, forecasting, MLflow tracing | 7 | after the setup | `launchpad-ai` |
 | 12 | [Governance](explore/12_governance.md): lineage, masks, audit, row filters, tags, quality monitoring, classification | 7 | Ch5 | `launchpad-governance` |
-| 13 | [FinOps](explore/13_finops.md): spend, projection, cost of one action, chargeback, guardrails, budgets | 7 | Ch5 | `launchpad-finops` |
+| 13 | [FinOps](explore/13_finops.md): spend, projection, cost of one action, chargeback, guardrails, budgets, pace | 8 | Ch5 | `launchpad-finops` |
 | 14 | [Your own data](explore/14_your_own_data.md): contract fit, mapping, activation, Warehouse Fit on your history | 6 | after the setup | `launchpad-byod` |
 
-By level: 38 Explore, 36 Build, 23 Stretch. `@launchpad-explore` was run in Genie Code on 2026-12-16 and offered
+By level: 38 Explore, 37 Build, 23 Stretch. `@launchpad-explore` was run in Genie Code on 2026-12-16 and offered
 three matching prompts with time and cost. The explore prompts themselves haven't been run end to end. The skills they use
 carry the tested steps, and each prompt ends with its skill's verify step.
 
@@ -124,3 +124,8 @@ you explore. The cost guard and the 50/80/100% alerts keep the total in check.
 That leaves about **$100 of the $140 reserve** in BUDGET.md for whatever you want to explore more. The plan's
 buckets are: warehousing $280, Lakehouse//RT $110, Lakebase $40, apps $75, AI $160, double-clicks $100, heartbeat $60,
 launch $35 and reserve $140. Ask `@launchpad-finops` at any time for spend to date and the projection.
+
+**Only an hour or two a week?** Switch to **steady pace** after the launch (START_HERE widget 9, or X-FIN-8). The app
+then stays on and takes store orders during store hours, an hourly pulse moves them through the pipeline and checks
+a live-orders alert, and the Genie Agent emails a morning briefing: about $750–800 of the $1,000 runs by itself, so
+the missions alone (1–2 hours a week) land near the plan. See [../docs/BUDGET.md](../docs/BUDGET.md), "Pace".

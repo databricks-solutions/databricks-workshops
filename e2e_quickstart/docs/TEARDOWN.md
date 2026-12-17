@@ -29,7 +29,7 @@ created through the API, which TEARDOWN removes first:
 
 | Resource | Removed by teardown |
 |---|---|
-| Jobs (`launchpad-01-launch` … `-04-evening-guard`, plus any mission jobs). Running runs are cancelled first. | yes |
+| Jobs (`launchpad-01-launch` … `-05-pulse`, plus any mission jobs). Running runs are cancelled first. | yes |
 | Lakeflow pipeline `launchpad-medallion` | yes |
 | Ops app `e2e-quickstart-ops` | yes (stopped, then deleted) |
 | Dashboards: Executive Overview, FinOps & Spend, Warehouse Fit | yes (moved to trash) |

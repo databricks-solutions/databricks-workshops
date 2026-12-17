@@ -27,8 +27,8 @@ from . import naming
 KEYS = (
     "catalog", "schema", "demo_id", "state_path", "files_root", "quickstart_root", "workspace_host", "user",
     "sql_warehouse_id", "rt_warehouse_id", "pipeline_id", "setup_job_id", "launch_job_id", "daily_job_id",
-    "fit_job_id", "app_name", "app_url", "lakebase_project", "genie_space_id", "budget_usd",
-    "chat_model", "fast_model", "deployed", "launch_complete", "chapters", "missions",
+    "fit_job_id", "pulse_job_id", "app_name", "app_url", "lakebase_project", "genie_space_id", "budget_usd",
+    "chat_model", "fast_model", "pace", "deployed", "launch_complete", "chapters", "missions",
 )
 
 # The e2e_quickstart folder this module was imported from (a Git folder, or the bundle's deployed files).
@@ -141,7 +141,8 @@ def find(w=None) -> dict:
         files_root=v.get("files_root"), sql_warehouse_id=v.get("sql_warehouse_id"),
         rt_warehouse_id=v.get("rt_warehouse_id"), pipeline_id=v.get("pipeline_id"),
         setup_job_id=v.get("setup_job_id"), launch_job_id=v.get("launch_job_id"), daily_job_id=v.get("daily_job_id"),
-        fit_job_id=v.get("warehouse_fit_job_id"), app_name=v.get("app_name") or naming.DEFAULT_APP_NAME,
+        fit_job_id=v.get("warehouse_fit_job_id"), pulse_job_id=v.get("pulse_job_id"),
+        app_name=v.get("app_name") or naming.DEFAULT_APP_NAME,
         lakebase_project=v.get("lakebase_project") or naming.DEFAULT_LAKEBASE_PROJECT,
         genie_space_id=v.get("genie_space_id"), budget_usd=v.get("budget_usd"),
         chat_model=v.get("chat_model"), fast_model=v.get("fast_model"),
@@ -159,7 +160,7 @@ def find(w=None) -> dict:
     for key, val in (("sql_warehouse_id", res.get("sql_warehouse_id")), ("rt_warehouse_id", res.get("rt_warehouse_id")),
                      ("pipeline_id", res.get("pipeline_id")), ("genie_space_id", res.get("genie_space_id")),
                      ("setup_job_id", jobs.get("setup")), ("daily_job_id", jobs.get("daily")),
-                     ("fit_job_id", jobs.get("warehouse_fit")),
+                     ("fit_job_id", jobs.get("warehouse_fit")), ("pulse_job_id", jobs.get("pulse")),
                      ("budget_usd", (s.get("config") or {}).get("budget_usd"))):
         if val not in (None, ""):
             ctx[key] = str(val)
@@ -167,6 +168,7 @@ def find(w=None) -> dict:
     ctx["chapters"] = {str(k): (r or {}).get("status") for k, r in sorted((s.get("chapters") or {}).items())}
     ctx["missions"] = {k: (r or {}).get("status") for k, r in sorted((s.get("missions") or {}).items())}
     ctx["launch_complete"] = _launch_complete(s)
+    ctx["pace"] = ((s.get("pace") or {}).get("mode")) or "lean"
     return ctx
 
 

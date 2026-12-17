@@ -63,6 +63,7 @@ resources:
               daily_job_id: ${resources.jobs.daily.id}
               evening_guard_job_id: ${resources.jobs.evening_guard.id}
               warehouse_fit_job_id: ${resources.jobs.warehouse_fit.id}
+              pulse_job_id: ${resources.jobs.pulse.id}
               executive_dashboard_id: ${resources.dashboards.executive_dashboard.id}
               finops_dashboard_id: ${resources.dashboards.finops_dashboard.id}
               warehouse_fit_dashboard_id: ${resources.dashboards.warehouse_fit_dashboard.id}
@@ -96,6 +97,7 @@ resources:
               daily_job_id: ${resources.jobs.daily.id}
               evening_guard_job_id: ${resources.jobs.evening_guard.id}
               warehouse_fit_job_id: ${resources.jobs.warehouse_fit.id}
+              pulse_job_id: ${resources.jobs.pulse.id}
               executive_dashboard_id: ${resources.dashboards.executive_dashboard.id}
               finops_dashboard_id: ${resources.dashboards.finops_dashboard.id}
               warehouse_fit_dashboard_id: ${resources.dashboards.warehouse_fit_dashboard.id}
@@ -403,3 +405,95 @@ resources:
             notebook_path: ../src/notebooks/ops/cost_guard.py
             base_parameters:
               mode: evening
+
+    # Steady pace only (src/launchpad/pace.py, docs/BUDGET.md "Pace"). Deployed PAUSED: lean is the default, and the
+    # repository's paused-schedules rule holds. Switching to steady (START_HERE, `@launchpad-finops`, or
+    # `launchpad pace steady`) unpauses it with the store hours and time zone you pick; the daily job's gate keeps the
+    # schedule in line with the state file (a redeploy pauses it again). It references no Genie Agent id (that would
+    # make a cycle with the setup run); the briefing reads the id from the state file.
+    pulse:
+      name: launchpad-05-pulse
+      description: >-
+        Steady pace, hourly in store hours: export the app's live orders from Lakebase → incremental pipeline update
+        → live-orders alert; once a day the Genie Agent writes the morning briefing, and an alert emails it. The gate
+        does nothing unless the pace is steady and the launch is complete.
+      max_concurrent_runs: 1
+      timeout_seconds: 2700
+      performance_target: STANDARD
+      schedule:
+        quartz_cron_expression: "0 30 8-18 * * ?"
+        timezone_id: ${var.timezone}
+        pause_status: PAUSED
+      email_notifications:
+        on_failure:
+          - ${var.notification_email}
+      tags:
+        launchpad: ${var.demo_id}
+        launchpad_module: jobs
+      parameters: *lp_params
+      environments: *lp_envs
+      tasks:
+        # Never fails. Sets steady / pipeline_idle / briefing_due, starts the app if it's stopped (steady keeps it
+        # on), and pauses its own schedule if the pace is lean.
+        - task_key: pulse_gate
+          environment_key: lp
+          notebook_task:
+            notebook_path: ../src/notebooks/ops/gate.py
+            base_parameters:
+              job: pulse
+
+        - task_key: steady
+          depends_on: [{task_key: pulse_gate}]
+          condition_task:
+            op: EQUAL_TO
+            left: "{{tasks.pulse_gate.values.steady}}"
+            right: "true"
+
+        - task_key: lakebase_export
+          depends_on: [{task_key: steady, outcome: "true"}]
+          environment_key: lp
+          notebook_task:
+            notebook_path: ../src/notebooks/data/lakebase_export.py
+
+        # The daily job or a mission may be updating the pipeline right now; then this hour skips the update.
+        - task_key: pipeline_idle
+          depends_on: [{task_key: steady, outcome: "true"}]
+          condition_task:
+            op: EQUAL_TO
+            left: "{{tasks.pulse_gate.values.pipeline_idle}}"
+            right: "true"
+
+        - task_key: pipeline_refresh
+          depends_on: [{task_key: lakebase_export}, {task_key: pipeline_idle, outcome: "true"}]
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.medallion.id}
+
+        # One short warehouse wake-up per pulse (≈ 6 minutes with auto-stop).
+        - task_key: alert_live_orders
+          depends_on: [{task_key: lakebase_export}]
+          alert_task:
+            alert_id: ${resources.alerts.live_orders.id}
+            warehouse_id: ${resources.sql_warehouses.sql.id}
+            subscribers:
+              - user_name: ${var.notification_email}
+
+        - task_key: briefing_due
+          depends_on: [{task_key: steady, outcome: "true"}]
+          condition_task:
+            op: EQUAL_TO
+            left: "{{tasks.pulse_gate.values.briefing_due}}"
+            right: "true"
+
+        - task_key: genie_briefing
+          depends_on: [{task_key: briefing_due, outcome: "true"}]
+          environment_key: lp
+          notebook_task:
+            notebook_path: ../src/notebooks/ops/genie_briefing.py
+
+        - task_key: alert_genie_briefing
+          depends_on: [{task_key: genie_briefing}]
+          alert_task:
+            alert_id: ${resources.alerts.genie_briefing.id}
+            warehouse_id: ${resources.sql_warehouses.sql.id}
+            subscribers:
+              - user_name: ${var.notification_email}

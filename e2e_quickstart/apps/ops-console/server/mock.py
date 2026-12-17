@@ -81,7 +81,7 @@ def state() -> dict:
         "owner": "you@example.com", "created_at": (now - dt.timedelta(days=11)).isoformat(),
         "updated_at": now.isoformat(),
         "resources": {"sql_warehouse_id": "mocksql01", "rt_warehouse_id": "mockrt01", "pipeline_id": "mock-pipeline",
-                      "jobs": {"launch": 101, "daily": 102, "warehouse_fit": 103, "evening_guard": 104},
+                      "jobs": {"launch": 101, "daily": 102, "warehouse_fit": 103, "evening_guard": 104, "pulse": 105},
                       "dashboards": DASHBOARD_IDS, "genie_space_id": "mock-space",
                       "app": {"name": "e2e-quickstart-ops", "url": "https://e2e-quickstart-ops-123.aws.databricksapps.com"},
                       "lakebase": {"project": "e2e-quickstart-db", "branch": "production", "endpoint": "primary",

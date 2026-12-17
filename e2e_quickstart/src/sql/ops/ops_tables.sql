@@ -15,4 +15,18 @@ CREATE TABLE IF NOT EXISTS {catalog}.{schema}.ops_daily_brief (
   budget_usd DOUBLE,
   anomalies STRING,
   brief_markdown STRING
-) COMMENT 'Launchpad daily ops brief written by the Genie Code job task (mission M11).'
+) COMMENT 'Launchpad daily ops brief written by the Genie Code job task (mission M11).';
+
+-- Steady pace: the Genie Agent's morning briefing (src/notebooks/ops/genie_briefing.py; emailed by the
+-- "Genie morning briefing" alert).
+CREATE TABLE IF NOT EXISTS {catalog}.{schema}.genie_briefings (
+  briefing_date DATE COMMENT 'Local date of the briefing (the pace time zone)',
+  briefed_at TIMESTAMP,
+  position INT,
+  question STRING,
+  answer STRING,
+  status STRING COMMENT 'answered | failed',
+  generated_sql STRING,
+  conversation_id STRING,
+  message_id STRING
+) COMMENT 'Launchpad steady pace: one row per Genie briefing question.'

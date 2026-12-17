@@ -106,6 +106,8 @@ The launch is complete: the daily job adds a day of data every morning (06:00 UT
 evaluates the alerts (≈ $1.5–2 a day); the cost guard emails at 50/80/100% of the budget. Point them to:
 - the 30-day missions: `<quickstart>/docs/MISSIONS.md`, with Genie Code prompts in `<quickstart>/prompts/missions.md`;
 - choose-your-own-adventure prompts by area: `<quickstart>/prompts/README.md`, or ask `@launchpad-explore`;
+- only an hour or two a week? **steady pace** keeps the platform running between sessions (≈ $750–800 of the month
+  runs by itself): START_HERE widget 9, or `@launchpad-finops switch to steady pace`. Never switch it unasked;
 - **TEARDOWN** when they're done (the `launchpad-teardown` skill explains it).
 
 ## When something fails

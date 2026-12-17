@@ -83,6 +83,7 @@ dbutils.widgets.dropdown("data_mode", "synthetic", ["synthetic", "byod"], "5 · 
 dbutils.widgets.dropdown("relaunch", "no", ["no", "yes"], "6 · Re-run chapters already done")
 dbutils.widgets.dropdown("overwrite_dashboards", "no", ["no", "yes"], "7 · Overwrite my dashboard edits")
 dbutils.widgets.dropdown("redeploy", "no", ["no", "yes"], "8 · Deploy again if already deployed")
+dbutils.widgets.dropdown("pace", "keep", ["keep", "lean", "steady"], "9 · Pace (after the launch)")
 
 cfg = LaunchpadConfig(catalog=dbutils.widgets.get("catalog"), budget_usd=dbutils.widgets.get("budget_usd"),
                       data_mode=dbutils.widgets.get("data_mode"),
@@ -245,10 +246,37 @@ log.ok(f"Mission M0: {card['status']} — {card['detail']}")
 # COMMAND ----------
 
 # MAGIC %md
+# MAGIC ### Pace: lean or steady  *(optional; widget 9)*
+# MAGIC How much of the budget runs on its own. **lean** (the default): the app sleeps when idle and the platform runs once
+# MAGIC a day, so about $80–95 of the month runs by itself and the rest is your hands-on time. **steady**, for a guided
+# MAGIC evaluation with an hour or two a week: the app stays on and takes a trickle of store orders during store hours
+# MAGIC (08:00–18:59 in widget 4's time zone), an hourly pulse job moves them through the pipeline and checks a live-orders
+# MAGIC alert, and the Genie Agent emails you a morning briefing. About $750–800 of the $1,000 then runs by itself. Switch
+# MAGIC back any time (here, `@launchpad-finops`, or `launchpad pace lean`); at 90% of the budget the cost guard switches
+# MAGIC back to lean for you. Details: docs/BUDGET.md, "Pace".
+
+# COMMAND ----------
+
+from launchpad import pace
+_want = dbutils.widgets.get("pace")
+if _want == "keep":
+    _r = pace.status(w)
+    log.info(f"pace {_r['summary']}  (set widget 9 to change it)")
+else:
+    _r = pace.set_pace(w, _want, timezone=dbutils.widgets.get("timezone"))
+    log.ok(f"pace {_r['summary']}")
+for _label, _usd in _r["estimate"]["lines"]:
+    print(f"  {_label:<55} ${_usd:>8,.2f}")
+print(f"  {'Runs by itself over 30 days (estimate)':<55} ${_r['estimate']['automated_usd']:>8,.2f}")
+
+# COMMAND ----------
+
+# MAGIC %md
 # MAGIC ### ✅ What next?
 # MAGIC 1. Open **Mission Control** (the app link above) — it tracks your missions and spend vs. budget.
 # MAGIC 2. Start **Week 1** in `docs/MISSIONS.md`; the Genie Code prompts for each mission are in `prompts/missions.md`.
 # MAGIC 3. Go deeper in any area with the further-exploration prompts in `prompts/README.md`, or ask Genie Code
 # MAGIC    `@launchpad-explore`.
-# MAGIC 4. Watch spend on the **Launchpad · FinOps & Spend** dashboard. The cost guard emails you at 50/80/100%.
+# MAGIC 4. Watch spend on the **Launchpad · FinOps & Spend** dashboard. The cost guard emails you at 50/80/100%. Only an
+# MAGIC    hour or two a week? Switch to **steady** pace (widget 9, above) so the platform keeps running between sessions.
 # MAGIC 5. Done? Run **TEARDOWN** to delete everything.

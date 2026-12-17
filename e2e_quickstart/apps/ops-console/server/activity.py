@@ -67,6 +67,15 @@ def touch() -> None:
     maybe_heartbeat()
 
 
+def _steady() -> bool:
+    try:
+        from . import traffic
+
+        return traffic.is_steady()
+    except Exception:
+        return False
+
+
 def idle_seconds() -> float:
     with _lock:
         return time.time() - _last_activity
@@ -80,7 +89,9 @@ def summary() -> dict:
         "last_activity": _iso(_last_activity),
         "idle_seconds": round(idle, 1),
         "idle_stop_minutes": idle_limit_minutes(),
-        "stops_in_seconds": max(0, round(idle_limit_minutes() * 60 - idle)) if s.self_stop else None,
+        "stops_in_seconds": (max(0, round(idle_limit_minutes() * 60 - idle))
+                             if s.self_stop and not _steady() else None),
+        "pace": "steady" if _steady() else "lean",
         "self_stop_enabled": s.self_stop,
         "heartbeat_enabled": s.heartbeat,
         "heartbeat": dict(heartbeat_state),
@@ -149,6 +160,10 @@ def _watchdog() -> None:
         time.sleep(60)
         try:
             if idle_seconds() > idle_limit_minutes() * 60 and time.time() >= next_try:
+                from . import traffic  # local import: traffic -> orders -> ... keeps import order simple
+
+                if traffic.is_steady():  # steady pace keeps the app on (src/launchpad/pace.py)
+                    continue
                 _stop_self()
                 # If the stop was accepted the platform kills us shortly; otherwise retry in 10 minutes.
                 next_try = time.time() + 600

@@ -16,7 +16,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
-from server import activity, ai, insights, lakebase, orders, race, tasks, zerobus
+from server import activity, ai, insights, lakebase, orders, race, tasks, traffic, zerobus
 from server import state as state_mod
 from server.config import settings
 from server.dbx import DbxError
@@ -39,6 +39,7 @@ async def lifespan(_: FastAPI):
     else:
         lakebase.bootstrap_async()
     activity.start_watchdog()
+    traffic.start()  # steady pace only: store orders during store hours
     yield
 
 
@@ -87,7 +88,8 @@ def config(request: Request):
 
 @app.get("/api/activity")
 def activity_info():
-    return {**activity.summary(), "lakebase": dict(lakebase.status), "zerobus": zerobus.describe()}
+    return {**activity.summary(), "lakebase": dict(lakebase.status), "zerobus": zerobus.describe(),
+            "traffic": traffic.summary()}
 
 
 @app.get("/api/tasks/{task_id}")

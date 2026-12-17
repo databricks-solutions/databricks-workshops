@@ -4,6 +4,7 @@
   uv run launchpad status  -p <profile> --catalog <catalog>
   uv run launchpad context -p <profile>                          (what Genie Code skills see: ids, progress, next step)
   uv run launchpad chapter -p <profile> 2                        (run one chapter of the guided build)
+  uv run launchpad pace    -p <profile> steady --timezone America/New_York   (or lean, or status; docs/BUDGET.md)
   uv run launchpad fit     -p <profile> --catalog <catalog> --mode history
   uv run launchpad destroy -p <profile> --catalog <catalog> --yes
 """
@@ -165,6 +166,29 @@ def cmd_chapter(a) -> None:
         print(f"  • {t}")
 
 
+def cmd_pace(a) -> None:
+    """Show or switch the pace (lean | steady): how much of the budget runs on its own."""
+    from . import pace
+
+    w = api.client(a.profile)
+    try:
+        if a.mode == "status":
+            r = pace.status(w)
+            sync = "in sync" if r["schedule_in_sync"] else "out of sync (the daily job fixes it, or re-run this)"
+            log.info(f"pace {r['summary']}")
+            log.info(f"pulse job {r['pulse_job_id'] or '-'}: schedule {sync}")
+        else:
+            r = pace.set_pace(w, a.mode, timezone=a.timezone, start_hour=a.start_hour, end_hour=a.end_hour,
+                              briefing_hour=a.briefing_hour)
+            log.ok(f"pace {r['summary']}")
+            log.info(f"pulse schedule: {r['pulse_schedule']} · app: {r['app']}")
+    except pace.PaceError as e:
+        sys.exit(str(e))
+    for label, usd in r["estimate"]["lines"]:
+        print(f"  {label:<55} ${usd:>8,.2f}")
+    print(f"  {'Runs by itself over 30 days (estimate)':<55} ${r['estimate']['automated_usd']:>8,.2f}")
+
+
 def cmd_destroy(a) -> None:
     from . import teardown  # imported lazily: owned by the ops module
 
@@ -229,6 +253,15 @@ def main(argv: list[str] | None = None) -> None:
     ch.add_argument("n", type=int, choices=range(1, 6))
     ch.add_argument("--rerun", action="store_true", help="run the chapter again even if it's done")
     ch.set_defaults(fn=cmd_chapter)
+
+    pc = sub.add_parser("pace", help="show or switch the pace: lean (default) or steady (docs/BUDGET.md)")
+    pc.add_argument("-p", "--profile", default=os.environ.get("DATABRICKS_CONFIG_PROFILE", "DEFAULT"))
+    pc.add_argument("mode", choices=["status", "lean", "steady"])
+    pc.add_argument("--timezone", default=None, help="IANA time zone of the store hours, e.g. America/New_York")
+    pc.add_argument("--start-hour", dest="start_hour", type=int, default=None, help="store hours start (0-23)")
+    pc.add_argument("--end-hour", dest="end_hour", type=int, default=None, help="store hours end (0-23, inclusive)")
+    pc.add_argument("--briefing-hour", dest="briefing_hour", type=int, default=None, help="Genie briefing hour")
+    pc.set_defaults(fn=cmd_pace)
 
     f = sub.add_parser("fit", help="run the Warehouse Fit report")
     common(f)

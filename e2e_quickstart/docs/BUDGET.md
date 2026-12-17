@@ -38,7 +38,48 @@ so it shows under *Platform heartbeat*: that bucket starts ahead of its line on 
 month.
 
 Most of the budget is deliberately *yours*: the automated parts are small; the rest is exploration time on
-warehouses, Genie, Genie Code and the app.
+warehouses, Genie, Genie Code and the app. That plan assumes about 6–12 hands-on hours a week. With less time, use
+steady pace (below).
+
+## Pace: lean or steady
+
+The pace decides how much of the budget runs on its own. It lives in the state file, so you can switch at any time
+without a redeploy: START_HERE widget 9, `@launchpad-finops switch to steady pace`, or
+`launchpad pace steady --timezone America/New_York` from a terminal. Steady needs the launch complete.
+
+| | lean (default) | steady |
+|---|---|---|
+| App | sleeps after 30 idle minutes | always on |
+| Store orders | only when you place or simulate them | ≈ 30 an hour in Lakebase during store hours (default 08:00–18:59, your time zone) |
+| Pipeline | once a day (daily job) | also hourly in store hours (the pulse job, `launchpad-05-pulse`) |
+| Alerts | once a day | plus a live-orders check every pulse (one ≈ 6-minute warehouse wake-up) |
+| Genie | when you ask | plus a morning briefing: the Genie Agent answers the questions in `src/genie/briefing.json` and an alert emails the answers |
+| Runs by itself over 30 days | **≈ $80–95** (measured) | **≈ $750–800** (estimate, below) |
+| For | 6–12 hands-on hours a week | 1–2 hands-on hours a week, for example a guided evaluation |
+
+Steady, line by line (estimates for 30 days from the unit prices above, with the default 11 store hours; not yet
+measured end to end):
+
+| What | 30 days |
+|---|---|
+| Launch (one-time) | $35 |
+| Daily heartbeat + evening guard | $60 |
+| App always on (MEDIUM, 24/7) | $342 |
+| Pulse: live-orders alert, 11 warehouse wake-ups a day (≈ 6 min each) | $277 |
+| Pulse: hourly export + pipeline update | $23 |
+| Lakebase during store hours (0.5 CU) | $18 |
+| Genie morning briefing (warehouse time; Genie's own LLM use is within a named user's free monthly allowance) | $14 |
+| App catalog refresh on Lakehouse//RT (once a day) | $18 |
+| **Runs by itself** | **≈ $787** |
+
+1–2 hands-on hours a week add roughly $40–80 of warehouse time, so steady lands around $830–900, with the reserve
+left for anything you explore further. Fewer store hours cost less (`--start-hour`, `--end-hour`). With steady pace
+the FinOps dashboard plans the budget as: launch $35, heartbeat $85, warehousing $360, Lakehouse//RT $45, Lakebase
+$40, apps $345, AI $40, double-clicks $20, reserve $30.
+
+Steady spends money whether or not anyone logs in; that's the point, and the reason to say so up front. The
+guardrails still apply: at 90% of the budget (spent or projected) the cost guard's safe mode switches back to lean,
+pauses the pulse and stops the app. A redeploy pauses the pulse again; the next daily run turns it back on.
 
 ## Measured in a test workspace (AWS, 2026-12-10)
 
@@ -75,11 +116,13 @@ Projection for 30 days (measured unit costs, warehouse time estimated): launch �
 your exploration time; the cost guard enforces the total.
 
 ## Guardrails that keep it predictable
-- Warehouses auto-stop (5 min) and are capped at one cluster; Lakebase scales to zero; the app sleeps when idle.
+- Warehouses auto-stop (5 min) and are capped at one cluster; Lakebase scales to zero; the app sleeps when idle
+  (lean pace; steady keeps it on).
 - Alerts are evaluated once a day inside the daily job (their own schedules are paused), so alerts never keep a
   warehouse awake.
 - **Cost guard** (daily + evening): writes `fin_usage_daily`, emails at 50/80/100% of budget (alerts), and at 90% enters
-  **safe mode** — pauses the daily job, stops the app and both warehouses, deletes optional endpoints.
+  **safe mode** — pauses the daily job, switches steady pace back to lean, stops the app and both warehouses,
+  deletes optional endpoints.
 - Optional account-level controls (account admin): a budget filtered on tag `launchpad`, and a Unity Gateway budget
   for Genie / Genie Code with **Block usage**. Block usage is approximate: it enforces on estimated cost, so small
   overages are possible.

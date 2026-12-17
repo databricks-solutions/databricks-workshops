@@ -89,7 +89,7 @@ M0_TABLES_MUST_HAVE_ROWS = (
 )
 M0_TABLES_MAY_BE_EMPTY = ("bronze_app_events", "silver_app_orders", "lb_app_orders", "ops_daily_brief")
 M0_VOLUMES = ("landing", "reports", "state")
-M0_JOBS = ("setup", "launch", "daily", "warehouse_fit", "evening_guard")
+M0_JOBS = ("setup", "launch", "daily", "warehouse_fit", "evening_guard", "pulse")
 M0_DASHBOARDS = ("executive", "finops", "warehouse_fit")
 M0_ALERTS = ("Spend 50%", "Spend 80%", "Spend 100%", "Revenue drop", "Sentiment spike", "Data quality")
 
