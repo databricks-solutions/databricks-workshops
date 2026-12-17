@@ -2,6 +2,7 @@
 
   uv run --no-sync python scripts/measure_spend.py -p <profile> --catalog <catalog> \
       [--schema launchpad] [--warehouse <id for running the query>] [--since 2026-12-10]
+      [--window-start 2026-12-17T16:00:00Z --window-end 2026-12-18T16:00:00Z]   (e.g. one day of steady pace)
 
 Uses the same attribution rules as the cost guard (launchpad.finops.usage) and adds per-job-run and per-day views
 so unit costs (launch, one daily run, one benchmark, app hours, ...) can be read off directly.
@@ -38,6 +39,8 @@ def main() -> None:
     ap.add_argument("--warehouse", help="warehouse to run the measurement queries on (default: demo SQL warehouse)")
     ap.add_argument("--since", help="ISO date (default: state created_at)")
     ap.add_argument("--state-file", help="saved state JSON (to measure a deployment that was already torn down)")
+    ap.add_argument("--window-start", help="only usage starting at or after this UTC timestamp (ISO)")
+    ap.add_argument("--window-end", help="only usage starting before this UTC timestamp (ISO)")
     a = ap.parse_args()
 
     w = api.client(a.profile)
@@ -63,6 +66,9 @@ def main() -> None:
             f"       u.usage_quantity * {prices.unit_price_sql('p')} AS usd\n"
             f"FROM system.billing.usage u LEFT JOIN prices p ON u.sku_name = p.sku_name\n"
             f"WHERE {usage.attribution_predicate(scope)}")
+    for flag, op in ((a.window_start, ">="), (a.window_end, "<")):
+        if flag:
+            base += f"\n  AND u.usage_start_time {op} to_timestamp({usage.sql_str(flag.rstrip('Z'))})"
 
     def q(sql: str) -> list[dict]:
         return api.run_sql(w, wh, sql).dicts()
@@ -84,6 +90,11 @@ def main() -> None:
                        round(sum(usage_quantity), 3) AS dbus, round(sum(usd), 2) AS usd
                        FROM ({base}) WHERE usage_metadata.dlt_pipeline_id IS NOT NULL GROUP BY ALL ORDER BY started"""),
                 ["update_id", "started", "dbus", "usd"]))
+    if a.window_start or a.window_end:
+        print(f"\nWindow {a.window_start or '-'} → {a.window_end or '-'}, by hour (UTC) and product:")
+        print(table(q(f"""SELECT date_trunc('HOUR', usage_start_time) AS hour, billing_origin_product AS product,
+                           round(sum(usd), 2) AS usd FROM ({base}) GROUP BY ALL ORDER BY 1, 2"""),
+                    ["hour", "product", "usd"]))
     print("\nBy day:")
     print(table(q(f"""SELECT usage_date, round(sum(usd), 2) AS usd FROM ({base}) GROUP BY ALL ORDER BY 1"""),
                 ["usage_date", "usd"]))

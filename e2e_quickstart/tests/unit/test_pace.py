@@ -285,3 +285,31 @@ def test_launch_records_the_pulse_job_id():
     for key in ("bootstrap", "provision"):
         assert tasks[key]["notebook_task"]["base_parameters"]["pulse_job_id"] == "${resources.jobs.pulse.id}"
     assert "pulse" in naming.JOB_KEYS.values()
+
+
+class _AppClient:
+    """Fake client for the app start path: the app reports the states in `states`, one per GET."""
+
+    def __init__(self, states):
+        self.states = list(states)
+        self.started = False
+        self.api_client = self
+
+    def do(self, method, path, query=None, body=None):
+        if method == "POST" and path.endswith("/start"):
+            if self.states and self.states[0] == "STOPPING":
+                raise RuntimeError("Cannot start app as its compute is in STOPPING state")
+            self.started = True
+            return {}
+        state = self.states.pop(0) if len(self.states) > 1 else self.states[0]
+        return {"compute_status": {"state": state}}
+
+
+def test_app_start_waits_for_a_stopping_app(monkeypatch):
+    monkeypatch.setattr("time.sleep", lambda s: None)
+    assert pace.ensure_app_running(_AppClient(["ACTIVE"]), "app") == "running"
+    assert pace.ensure_app_running(_AppClient(["STOPPING"]), "app") == "stopping"  # the pulse retries next hour
+    w = _AppClient(["STOPPING", "STOPPING", "STOPPED"])
+    assert pace.ensure_app_running(w, "app", wait=True) == "starting" and w.started
+    w = _AppClient(["STOPPED"])
+    assert pace.ensure_app_running(w, "app") == "starting" and w.started

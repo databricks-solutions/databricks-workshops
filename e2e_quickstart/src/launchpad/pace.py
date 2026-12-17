@@ -204,28 +204,41 @@ def apply_schedule(w, job_id, rec: dict, dry_run: bool = False) -> str:
 
 
 def ensure_app_running(w, app_name: str | None, wait: bool = False) -> str:
-    """Start the app if it's stopped. Returns 'running' | 'starting' | 'missing'."""
+    """Start the app if it's stopped. Returns 'running' | 'starting' | 'stopping' | 'missing'.
+
+    An app that is still STOPPING (for example it just put itself to sleep) can't be started yet: with `wait` this
+    waits for STOPPED (up to ~3 minutes) and starts it; without, it returns 'stopping' and the next pulse starts it."""
+    import time
+
     from .api import call, get_or_none
 
     if not app_name:
         return "missing"
-    app = get_or_none(w, f"/api/2.0/apps/{app_name}")
-    if not app:
+
+    def _state() -> str | None:
+        app = get_or_none(w, f"/api/2.0/apps/{app_name}")
+        return None if not app else str((app.get("compute_status") or {}).get("state", "")).upper()
+
+    state = _state()
+    if state is None:
         return "missing"
-    state = str((app.get("compute_status") or {}).get("state", "")).upper()
-    if state in ("ACTIVE",):
+    if state == "ACTIVE":
         return "running"
     if state in ("STARTING", "UPDATING"):
         return "starting"
-    call(w, "POST", f"/api/2.0/apps/{app_name}/start", body={})
-    if wait:
-        import time
-
-        for _ in range(30):
+    if state == "STOPPING":
+        if not wait:
+            return "stopping"
+        for _ in range(18):
             time.sleep(10)
-            app = get_or_none(w, f"/api/2.0/apps/{app_name}") or {}
-            if str((app.get("compute_status") or {}).get("state", "")).upper() == "ACTIVE":
-                return "running"
+            state = _state()
+            if state != "STOPPING":
+                break
+        if state in ("ACTIVE", "STARTING", "UPDATING"):
+            return "running" if state == "ACTIVE" else "starting"
+        if state == "STOPPING":
+            return "stopping"
+    call(w, "POST", f"/api/2.0/apps/{app_name}/start", body={})
     return "starting"
 
 
@@ -292,7 +305,12 @@ def set_pace(w=None, new_mode: str = STEADY, *, timezone: str | None = None, sta
 
     state_mod.update(w, ctx["catalog"], ctx["schema"], _apply)
     sched = apply_schedule(w, ctx.get("pulse_job_id"), rec)
-    app = ensure_app_running(w, ctx.get("app_name")) if (new_mode == STEADY and start_app) else "unchanged"
+    app = "unchanged"
+    if new_mode == STEADY and start_app:
+        try:
+            app = ensure_app_running(w, ctx.get("app_name"), wait=True)
+        except Exception as exc:  # the switch is saved either way; the next pulse starts the app
+            app = f"not started yet ({str(exc)[:160]}); the next pulse starts it"
     return {"pace": rec, "summary": describe(rec), "pulse_schedule": sched, "app": app, "estimate": estimate(rec)}
 
 
