@@ -1,6 +1,6 @@
 ---
 name: launchpad-ops-brief
-description: Produce the Lakeshore Outfitters daily ops brief — pipeline health, data-quality drops, revenue vs 7-day average, support sentiment, spend vs budget — and save it to the ops_daily_brief table. Use for "daily brief", "ops summary", "what happened yesterday", and in the Genie Code job task of launchpad-02-daily.
+description: Produce the Lakeshore Outfitters daily ops brief — pipeline health, data-quality drops, revenue vs 7-day average, support sentiment, spend vs limit — and save it to the ops_daily_brief table. Use for "daily brief", "ops summary", "what happened yesterday", and in the Genie Code job task of launchpad-02-daily.
 ---
 
 # Launchpad daily ops brief

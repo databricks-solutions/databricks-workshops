@@ -5,8 +5,8 @@ Each mission takes 15–60 minutes. ★ = you build something with **Genie Code*
 re-checks them every morning and ticks off the ones that pass in **Mission Control** (the app); to check one right
 away, run the notebook `src/notebooks/ops/verify` with `mission=<id>`. Once ticked, a mission stays done.
 Costs are list-price estimates for doing the mission once (list prices measured in a test workspace on AWS us-east-1,
-Dec 2026; yours may differ). The whole journey is planned to fit the $1,000 budget with room to explore (see
-[BUDGET.md](BUDGET.md)). Bundle resources are named `[e2e_quickstart] <name>`, for example
+Dec 2026; yours may differ). Heads-up: the whole journey typically uses around $1,000 of usage at list price, with room to explore (see
+[BUDGET.md](BUDGET.md)); that's the cost of an immersive month, not a target. Bundle resources are named `[e2e_quickstart] <name>`, for example
 `[e2e_quickstart] launchpad-02-daily`; this page uses the short names.
 
 > **Before you start:** turn on all 12 previews in the README's [Previews to turn on](../README.md#previews-to-turn-on)
@@ -101,7 +101,7 @@ in system tables. *~$5.*
 schema; **Data Quality Monitoring** (anomaly detection) on the schema; who-did-what in `system.access.audit`.
 *Checkpoint:* classification or quality monitoring enabled on the schema. *~$2–5.*
 
-**★ M14 · FinOps.** **Launchpad · FinOps & Spend**: spend vs plan, by module/product, projection to day 30,
+**★ M14 · FinOps.** **Launchpad · FinOps & Spend**: spend vs the typical curve, by module/product, projection to day 30,
 guard events. Prompt **P14** asks Genie Code for a cost forecast and the top cost driver. Account admins: create an
 account budget filtered on tag `launchpad`, and a Unity Gateway budget for Genie with *Block usage* (approximate: it enforces on estimated cost, so small overages are possible).
 *Checkpoint:* ≥ 7 days of cost data. *~$0.*

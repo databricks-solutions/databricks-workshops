@@ -93,10 +93,10 @@ CHAPTERS: tuple[Chapter, ...] = (
     Chapter(
         5, "Optimize and verify", ("cost_snapshot", "fit_baseline", "verify"), "≈ 8 min",
         "≈ $2–3 (mostly the quick Warehouse Fit benchmark on both warehouses)",
-        "The first cost snapshot (spend attributed to the demo, against the budget), a quick Warehouse Fit benchmark "
+        "The first cost snapshot (spend attributed to the demo, against your spend limit), a quick Warehouse Fit benchmark "
         "of Lakehouse//RT against Serverless SQL on the demo's queries, and the launch verification (mission M0). "
         "From the next morning the daily job adds a day of data, refreshes everything and evaluates the alerts.",
-        ("**FinOps & Spend** ({dashboard_finops}): spend so far, by module and product, against the plan.",
+        ("**FinOps & Spend** ({dashboard_finops}): spend so far, by module and product, against the typical curve.",
          "**Warehouse Fit** ({dashboard_warehouse_fit}): which query shapes are faster on Lakehouse//RT, and why.",
          "Mission Control in the app ({app}): M0 is ticked; missions M1–M16 come next."),
         tuple(c.id for c in verify.REGISTRY.get("M0", [])), ("05_lakehouse_rt", "13_finops", "12_governance"),

@@ -2,7 +2,7 @@
 # MAGIC %md
 # MAGIC # 🚀 Databricks End-to-End Quickstart — START HERE
 # MAGIC
-# MAGIC **A 30-day, ~$1,000 guided tour of the Databricks Data Intelligence Platform**, built on a fictional omni-channel
+# MAGIC **A 30-day guided tour of the Databricks Data Intelligence Platform**, built on a fictional omni-channel
 # MAGIC retailer, *Lakeshore Outfitters*. This notebook deploys the workshop (or confirms the deployment if you used
 # MAGIC **Open in Databricks**), then builds the platform in **five chapters** — data, pipeline, Lakebase and the app,
 # MAGIC BI and Genie, cost and benchmarks — and hands you a **Launch card** with links to every asset.
@@ -33,6 +33,10 @@
 # MAGIC
 # MAGIC Every bundle resource is named `[e2e_quickstart] …`, the schema is `e2e_quickstart_launchpad`, and the **TEARDOWN**
 # MAGIC notebook removes everything.
+# MAGIC
+# MAGIC > **Heads-up on cost:** the full 30-day experience typically uses **around $1,000 of Databricks usage at list price**,
+# MAGIC > the cost of running a real platform for a month. It's not a target: you decide how much you explore, and the spend
+# MAGIC > alerts and cost guard keep you under the limit you set in widget 3.
 # MAGIC
 # MAGIC > **Requirements** (details in README.md): a trial or company workspace (not Free Edition), serverless compute,
 # MAGIC > workspace admin (recommended), **Lakehouse//RT (Beta)** (your Databricks account team enables it, then an admin
@@ -75,7 +79,7 @@ print(f"Repo: {REPO}\nUser: {me}\nWorkspace: {w.config.host}\nBundle target: {TA
 
 dbutils.widgets.text("catalog", str(TARGET_VARIABLES.get("catalog") or "workspace"), "1 · Catalog")
 dbutils.widgets.text("notification_email", me, "2 · Email for alerts")
-dbutils.widgets.text("budget_usd", "1000", "3 · Budget (USD)")
+dbutils.widgets.text("budget_usd", "1000", "3 · Spend limit (USD)")
 dbutils.widgets.dropdown("timezone", "UTC", ["UTC", "America/Los_Angeles", "America/Denver", "America/Chicago",
     "America/New_York", "America/Sao_Paulo", "Europe/London", "Europe/Berlin", "Asia/Kolkata", "Asia/Singapore",
     "Asia/Tokyo", "Australia/Sydney"], "4 · Time zone")
@@ -207,7 +211,7 @@ displayHTML(chapters.summary_html(ch))
 
 # MAGIC %md
 # MAGIC ### Chapter 5 · Optimize and verify
-# MAGIC The first cost snapshot (spend attributed to the demo, against the budget), a quick Warehouse Fit benchmark of Lakehouse//RT against Serverless SQL on the demo's queries, and the launch verification (mission M0). From the next morning the daily job adds a day of data, refreshes everything and evaluates the alerts.
+# MAGIC The first cost snapshot (spend attributed to the demo, against your spend limit), a quick Warehouse Fit benchmark of Lakehouse//RT against Serverless SQL on the demo's queries, and the launch verification (mission M0). From the next morning the daily job adds a day of data, refreshes everything and evaluates the alerts.
 # MAGIC
 # MAGIC **Launch-job tasks:** `cost_snapshot`, `fit_baseline`, `verify` · **Time:** ≈ 8 min · **Cost:** ≈ $2–3 (mostly the quick Warehouse Fit benchmark on both warehouses) (list prices measured in a test workspace on AWS us-east-1, Dec 2026; yours may differ).
 # MAGIC Safe to re-run: a chapter that's done is skipped, and a run that's still going is picked up again.
@@ -247,12 +251,12 @@ log.ok(f"Mission M0: {card['status']} — {card['detail']}")
 
 # MAGIC %md
 # MAGIC ### Pace: lean or steady  *(optional; widget 9)*
-# MAGIC How much of the budget runs on its own. **lean** (the default): the app sleeps when idle and the platform runs once
+# MAGIC How much of the experience runs on its own between your sessions. **lean** (the default): the app sleeps when idle and the platform runs once
 # MAGIC a day, so about $80–95 of the month runs by itself and the rest is your hands-on time. **steady**, for a guided
 # MAGIC evaluation with an hour or two a week: the app stays on and takes a trickle of store orders during store hours
 # MAGIC (08:00–18:59 in widget 4's time zone), an hourly pulse job moves them through the pipeline and checks a live-orders
-# MAGIC alert, and the Genie Agent emails you a morning briefing. About $790 of the $1,000 then runs by itself (measured). Switch
-# MAGIC back any time (here, `@launchpad-finops`, or `launchpad pace lean`); at 90% of the budget the cost guard switches
+# MAGIC alert, and the Genie Agent emails you a morning briefing. About $790 of usage then runs by itself over 30 days (measured). Switch
+# MAGIC back any time (here, `@launchpad-finops`, or `launchpad pace lean`); at 90% of your spend limit the cost guard switches
 # MAGIC back to lean for you. Details: docs/BUDGET.md, "Pace".
 
 # COMMAND ----------
@@ -273,7 +277,7 @@ print(f"  {'Runs by itself over 30 days (estimate)':<55} ${_r['estimate']['autom
 
 # MAGIC %md
 # MAGIC ### ✅ What next?
-# MAGIC 1. Open **Mission Control** (the app link above) — it tracks your missions and spend vs. budget.
+# MAGIC 1. Open **Mission Control** (the app link above) — it tracks your missions and spend against your limit.
 # MAGIC 2. Start **Week 1** in `docs/MISSIONS.md`; the Genie Code prompts for each mission are in `prompts/missions.md`.
 # MAGIC 3. Go deeper in any area with the further-exploration prompts in `prompts/README.md`, or ask Genie Code
 # MAGIC    `@launchpad-explore`.

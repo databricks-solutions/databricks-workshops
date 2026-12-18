@@ -1,7 +1,7 @@
 # 13 · FinOps: what it costs and who's spending
 
 Launchpad tracks its own spend every day (`fin_usage_daily`, attributed by resource id and tags), projects the
-month, and protects the budget with alerts and an automatic cost guard. These prompts answer cost questions with
+month, and protects your spend limit with alerts and an automatic cost guard. These prompts answer cost questions with
 data, measure the cost of single actions, and build chargeback views you could reuse for real workloads.
 Format and conventions: [../README.md](../README.md). Costs are estimates at list price; billing data lags a few
 hours.
@@ -107,7 +107,7 @@ Code. Explain how these differ from the demo's own alerts and why Block usage is
 - **Cost:** ~$25 a day while it's on (estimate; the always-on app and the hourly pulse's warehouse wake-ups)
 - **Skills:** `launchpad-finops`
 - **Creates:** nothing new: it turns on the pulse job's schedule, keeps the app on and starts the Genie briefing email
-- **Undo:** `@launchpad-finops switch back to lean pace` (the cost guard also does it at 90% of the budget)
+- **Undo:** `@launchpad-finops switch back to lean pace` (the cost guard also does it at 90% of the spend limit)
 
 ```text
 @launchpad-finops Show my current pace and the 30-day estimate for steady pace with store hours 8 to 18 in

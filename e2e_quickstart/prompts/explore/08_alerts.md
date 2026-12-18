@@ -1,6 +1,6 @@
 # 08 · Alerts: SQL Alerts V2
 
-Six bundle alerts watch Launchpad: revenue drop, sentiment spike, data quality and spend at 50/80/100% of the budget.
+Six bundle alerts watch Launchpad: revenue drop, sentiment spike, data quality and spend at 50/80/100% of the spend limit.
 The daily job evaluates them once a day, and scenarios let you make them fire on purpose. These prompts explain
 them, fire them, investigate them with Genie Code, and add alerts of your own.
 Format and conventions: [../README.md](../README.md). Costs are estimates at list price.

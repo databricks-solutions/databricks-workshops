@@ -1,10 +1,15 @@
-# Budget: ~$1,000 for 30 days
+# What it costs: around $1,000 for the full 30 days
+
+> **Heads-up on cost:** this is a real platform running in your own workspace, so it uses real Databricks usage. The
+> full 30-day experience (the setup, a month of daily data, the app, and the missions and explorations you choose)
+> typically comes to **around $1,000 at list price**. That's what an immersive month on the whole platform costs, not
+> a target: you decide how much you explore, the spend alerts and the cost guard keep you under the limit you set
+> (`budget_usd`, default $1,000), and TEARDOWN removes everything when you're done.
 
 All figures are **list price**, measured in a test workspace (AWS us-east-1, Enterprise tier, Dec 2026, read from
 `system.billing.list_prices`). Yours may differ: your contract price, cloud and region change the dollar amounts; the
-shape stays the same. The
-**Launchpad · FinOps & Spend** dashboard and the cost guard track what you actually spend, attributed to the demo by
-resource id and tags (`launchpad_module`), against the plan below.
+shape stays the same. The **Launchpad · FinOps & Spend** dashboard and the cost guard track what you actually spend,
+attributed to the demo by resource id and tags (`launchpad_module`), against the typical breakdown below.
 
 ## Unit prices used
 
@@ -18,9 +23,9 @@ resource id and tags (`launchpad_module`), against the plan below.
 | Foundation Model APIs / AI Functions | $0.07/DBU, per token | measured below |
 | Storage | $0.023/DSU | a few GB → cents per month |
 
-## The plan
+## Where the usage typically goes
 
-| Bucket | Plan | What it covers |
+| Bucket | Typical | What it covers |
 |---|---|---|
 | Launch (one-time) | $35 | 90-day backfill, first pipeline run incl. AI Functions on the last 7 days of tickets, provisioning, baseline benchmark (measured ≈ $33–35) |
 | Platform heartbeat (30 days) | $60 | daily data + incremental pipeline + Lakebase sync + 6 alert evaluations + cost guard, evening guard (measured ≈ $1.5–2/day) |
@@ -37,13 +42,13 @@ On the **FinOps & Spend** dashboard the launch's pipeline run (incl. the one-tim
 so it shows under *Platform heartbeat*: that bucket starts ahead of its line on day 1 and the gap closes over the
 month.
 
-Most of the budget is deliberately *yours*: the automated parts are small; the rest is exploration time on
-warehouses, Genie, Genie Code and the app. That plan assumes about 6–12 hands-on hours a week. With less time, use
-steady pace (below).
+Most of it is *your* exploration time: the automated parts are small; the rest is time on warehouses, Genie, Genie
+Code and the app. That breakdown assumes about 6–12 hands-on hours a week. With less time, steady pace (below) keeps
+the platform running between your sessions.
 
 ## Pace: lean or steady
 
-The pace decides how much of the budget runs on its own. It lives in the state file, so you can switch at any time
+The pace decides how much of the experience runs on its own between your sessions. It lives in the state file, so you can switch at any time
 without a redeploy: START_HERE widget 9, `@launchpad-finops switch to steady pace`, or
 `launchpad pace steady --timezone America/New_York` from a terminal. Steady needs the launch complete.
 
@@ -77,11 +82,11 @@ Genie's own LLM use for the briefing didn't show in billing: it's within a named
 pulse runs as the deployer). 1–2 hands-on hours a week add roughly $40–80 of warehouse time, so steady lands around
 $830–870, with the reserve left for anything you explore further. Fewer store hours cost less (`--start-hour`,
 `--end-hour`); the app line stays. `launchpad pace status` prints the same estimate from these unit costs. With
-steady pace the FinOps dashboard plans the budget as: launch $35, heartbeat $85, warehousing $360, Lakehouse//RT $45,
+steady pace the FinOps dashboard's typical breakdown is: launch $35, heartbeat $85, warehousing $360, Lakehouse//RT $45,
 Lakebase $40, apps $345, AI $40, double-clicks $20, reserve $30.
 
 Steady spends money whether or not anyone logs in; that's the point, and the reason to say so up front. The
-guardrails still apply: at 90% of the budget (spent or projected) the cost guard's safe mode switches back to lean,
+guardrails still apply: at 90% of your spend limit (spent or projected) the cost guard's safe mode switches back to lean,
 pauses the pulse and stops the app. A redeploy pauses the pulse again; the next daily run turns it back on.
 
 ## Measured in a test workspace (AWS, 2026-12-10)
@@ -123,7 +128,7 @@ your exploration time; the cost guard enforces the total.
   (lean pace; steady keeps it on).
 - Alerts are evaluated once a day inside the daily job (their own schedules are paused), so alerts never keep a
   warehouse awake.
-- **Cost guard** (daily + evening): writes `fin_usage_daily`, emails at 50/80/100% of budget (alerts), and at 90% enters
+- **Cost guard** (daily + evening): writes `fin_usage_daily`, emails at 50/80/100% of your spend limit (alerts), and at 90% enters
   **safe mode** — pauses the daily job, switches steady pace back to lean, stops the app and both warehouses,
   deletes optional endpoints.
 - Optional account-level controls (account admin): a budget filtered on tag `launchpad`, and a Unity Gateway budget

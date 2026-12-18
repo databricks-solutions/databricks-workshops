@@ -37,7 +37,7 @@ print(len(items), "prompts in", len({i["area"] for i in items}), "areas")
 - Chapters and missions done: `ctx["chapters"]`, `ctx["missions"]`. If `ctx["launch_complete"]` is false, offer only
   prompts for areas whose chapter is done (Ch1 → 01; Ch2 → 02, 03; Ch3 → 09, 10; Ch4 → 06, 07, 08, 04; Ch5 → 05, 13,
   12) and suggest finishing the setup with `launchpad-start`.
-- Budget left: `SELECT round(sum(usd), 2) FROM <catalog>.<schema>.fin_usage_daily WHERE attributed_by <> 'none'`
+- Spent so far: `SELECT round(sum(usd), 2) FROM <catalog>.<schema>.fin_usage_daily WHERE attributed_by <> 'none'`
   vs `ctx["budget_usd"]` (see `launchpad-finops`; billing lags a few hours).
 - Previews: `from launchpad import preflight; previews = preflight.preview_status()` (read-only; Previews-page
   name → on/off). If a prompt you'd offer names a preview that's off, say so in its line, for example "needs Genie
@@ -47,7 +47,7 @@ print(len(items), "prompts in", len({i["area"] for i in items}), "areas")
 - If the user named an area (e.g. "dashboards", "Lakebase"), pick from that area; otherwise use the area of the
   last chapter or mission they finished, plus one adjacent area.
 - Offer **one Explore, one Build and one Stretch**, numbered, each on one line: ID, title, time, cost, and what it
-  creates. Skip any whose ID the user already did in this chat. Drop the Stretch if less than ~15% of the budget is
+  creates. Skip any whose ID the user already did in this chat. Drop the Stretch if less than ~15% of the spend limit is
   left, and say why.
 - "Show me everything about <area>": list that area's menu as a table (ID, title, level, time, cost).
 

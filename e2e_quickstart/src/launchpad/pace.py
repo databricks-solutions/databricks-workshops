@@ -1,16 +1,16 @@
-"""Pace: how much of the budget runs on its own (docs/BUDGET.md "Pace").
+"""Pace: how much of the experience runs on its own (docs/BUDGET.md "Pace").
 
 lean    (default) the app sleeps when idle and the platform runs once a day (daily job + evening guard): about
-        $80–95 of the 30-day budget runs by itself; the rest is your hands-on time.
+        $80–95 of usage runs by itself over 30 days; the rest is your hands-on time.
 steady  the stack runs like a production one: the app stays on, it takes a steady trickle of store orders during
         store hours, the hourly pulse job (launchpad-05-pulse) exports them through the pipeline and checks the
-        live-orders alert, and the Genie Agent emails a morning briefing. About $790 runs by itself (measured), so 1–2
-        hands-on hours a week land near the $1,000 plan.
+        live-orders alert, and the Genie Agent emails a morning briefing. About $790 runs by itself over 30 days (measured),
+        so the platform keeps working between sessions even with 1–2 hands-on hours a week.
 
 The state file holds the choice (state["pace"]), so START_HERE, Genie Code (`@launchpad-finops`) and the terminal
 (`launchpad pace steady`) can switch it at any time without a redeploy. The bundle deploys the pulse schedule PAUSED
 (lean), so a redeploy pauses it again; the daily job's gate puts it back to match the state file each morning.
-Safe mode (spend at 90% of budget) switches back to lean.
+Safe mode (spend at 90% of the spend limit) switches back to lean.
 
 Pure helpers first (unit-tested), then the workspace calls. Standard library + databricks-sdk only.
 """
@@ -174,7 +174,7 @@ def describe(rec: dict) -> str:
     if rec["mode"] == STEADY:
         return (f"steady: app always on; store orders and the hourly pulse {rec['start_hour']:02d}:30–"
                 f"{rec['end_hour']:02d}:30 {rec['timezone']}; Genie briefing after {rec['briefing_hour']:02d}:00. "
-                f"≈ ${e['automated_usd']:,.0f} of the budget runs by itself over 30 days.")
+                f"≈ ${e['automated_usd']:,.0f} of usage runs by itself over 30 days.")
     return ("lean: the app sleeps when idle and the platform runs once a day. ≈ $80–95 runs by itself over 30 days; "
             "the rest is your hands-on time.")
 

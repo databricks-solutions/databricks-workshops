@@ -1,5 +1,5 @@
 # e2e_quickstart: the Databricks End-to-End Quickstart, a platform tour on a fictional retailer (Lakeshore
-# Outfitters), planned for about $1,000 of list-price usage over 30 days.
+# Outfitters). Heads-up: the full 30 days typically uses around $1,000 of list-price usage.
 #
 # Deploy:  Open in Databricks (see README.md) or `databricks bundle deploy` in this folder, then run START_HERE.
 # Remove:  run TEARDOWN. It deletes what the launch created outside the bundle, then runs Destroy.
@@ -28,7 +28,9 @@ variables:
     description: Email for alerts, job failures and cost-guard notifications.
     default: ${workspace.current_user.userName}
   budget_usd:
-    description: Budget in USD at list price.
+    description: >-
+      Spend limit in USD at list price for the FinOps dashboard, the 50/80/100% alerts and the cost guard (safe mode
+      at 90%). The full 30-day experience typically uses around $1,000.
     default: 1000
   sql_warehouse_size:
     default: Small

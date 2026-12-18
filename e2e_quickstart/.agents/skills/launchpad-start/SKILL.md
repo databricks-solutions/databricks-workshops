@@ -42,7 +42,7 @@ cell: if `cfg` isn't defined, run them first (cell 1 restarts Python, so run Ste
    - **1 · Catalog**: must have its own cloud storage, because Lakehouse//RT can't read Unity Catalog Default
      Storage. `DESCRIBE CATALOG EXTENDED <name>` shows the storage root; a catalog on Default Storage won't do. The
      default `workspace` catalog often is Default Storage. They need `USE CATALOG` and `CREATE SCHEMA` on it.
-   - **2 · Email** for alerts and job failures (default: them), **3 · Budget** (default 1000 USD).
+   - **2 · Email** for alerts and job failures (default: them), **3 · Spend limit** (default 1000 USD; the full experience typically uses around that).
    - **Previews:** ask them to turn on **all 12** previews in `<quickstart>/README.md` → "Previews to turn on" now,
      under **Previews** (a workspace admin), not later when a prompt needs one.
 3. Run cell **3 · Preflight** (read-only). For every FAIL, explain the fix in one sentence and stop until it's fixed.
@@ -94,7 +94,7 @@ Tour notes (the cell prints the links):
 - **Ch 4:** Executive Overview (filters, cross-filtering, *Ask Genie*); the Genie Agent's sample questions and the
   SQL it writes; the *Revenue drop* alert (evaluated once a day by the daily job); a `MEASURE()` query on
   `mv_lakeshore_sales` and its query profile.
-- **Ch 5:** FinOps & Spend (spend vs plan); Warehouse Fit (which query shapes belong on RT, and why); Mission
+- **Ch 5:** FinOps & Spend (spend vs the typical curve); Warehouse Fit (which query shapes belong on RT, and why); Mission
   Control shows M0 ticked.
 
 The cost of chapter 2 comes mostly from AI Functions enriching a week of tickets in one batch. If the user wants it
@@ -103,7 +103,7 @@ day; say so before chapter 2, not after.
 
 ## Step 4 · After chapter 5
 The launch is complete: the daily job adds a day of data every morning (06:00 UTC), refreshes everything and
-evaluates the alerts (≈ $1.5–2 a day); the cost guard emails at 50/80/100% of the budget. Point them to:
+evaluates the alerts (≈ $1.5–2 a day); the cost guard emails at 50/80/100% of the spend limit. Point them to:
 - the 30-day missions: `<quickstart>/docs/MISSIONS.md`, with Genie Code prompts in `<quickstart>/prompts/missions.md`;
 - choose-your-own-adventure prompts by area: `<quickstart>/prompts/README.md`, or ask `@launchpad-explore`;
 - only an hour or two a week? **steady pace** keeps the platform running between sessions (≈ $790 of the month

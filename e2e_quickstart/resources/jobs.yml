@@ -385,7 +385,7 @@ resources:
       name: launchpad-04-evening-guard
       description: >-
         Evening safety net: stop the app and demo warehouses if they are idle, enforce time boxes on optional
-        resources (e.g. Vector Search endpoints), and apply safe mode if the budget is at risk.
+        resources (e.g. Vector Search endpoints), and apply safe mode if spend nears the limit.
       max_concurrent_runs: 1
       timeout_seconds: 1800
       performance_target: STANDARD

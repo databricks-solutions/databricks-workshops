@@ -15,7 +15,7 @@ from launchpad import context; ctx = context.show()
 Below, `<catalog>`, `<schema>` and `ctx["…"]` mean the values it prints. If it says the quickstart isn't deployed
 yet, switch to the `launchpad-start` skill.
 
-The Databricks End-to-End Quickstart is a 30-day, ~$1,000 tour of the platform on a fictional omni-channel retailer,
+The Databricks End-to-End Quickstart is a 30-day tour of the platform (heads-up: it typically uses around $1,000 at list price) on a fictional omni-channel retailer,
 **Lakeshore Outfitters** (web, app, 60 stores). Everything lives in schema `<catalog>.<schema>`.
 
 ## Where things are (this deployment)

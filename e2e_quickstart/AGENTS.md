@@ -6,7 +6,7 @@ workspace folder → `<git folder>/e2e_quickstart/.agents/skills`); nothing is i
 
 ## What this repo is
 A customer-launchable demo of the Databricks platform for a fictional retailer, Lakeshore Outfitters, with a
-~$1,000 / 30-day budget. A Declarative Automation Bundle (`databricks.yml`, `resources/*.yml`) deploys infra (its
+30-day experience that typically uses around $1,000 at list price. A Declarative Automation Bundle (`databricks.yml`, `resources/*.yml`) deploys infra (its
 setup job `launchpad-00-setup` runs during the deploy, so the bundle's Genie Agent has its tables); the
 `launchpad-01-launch` job loads the history and provisions the rest, either in one run or as the five chapters of
 the guided build (`src/launchpad/chapters.py`, START_HERE's chapter cells, skill `launchpad-start`). Normative
@@ -23,7 +23,7 @@ instructions below use the short names. The schema is `e2e_quickstart_launchpad`
 2. **Name and tag everything you create**: names start with `launchpad` / `Launchpad ·`; tag
    `launchpad=<demo_id>` and `launchpad_module=<module>`. Register non-bundle resources in the state
    `registry` (`launchpad.state.register(...)`) so TEARDOWN removes them.
-3. **Protect the budget**: smallest sizes, auto-stop ≤ 5 min, scale-to-zero, no polling loops against
+3. **Protect the customer's spend**: smallest sizes, auto-stop ≤ 5 min, scale-to-zero, no polling loops against
    warehouses, no always-on endpoints. Check spend with the `launchpad-finops` skill before anything expensive.
 4. **Never touch resources that aren't Launchpad's.** Destructive actions only via `launchpad.teardown`
    (dry-run first) and only when the user explicitly asks.

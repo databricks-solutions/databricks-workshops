@@ -12,7 +12,7 @@ so the result is predictable even though Genie Code's wording varies from run to
 
 Not sure what to do next? Ask Genie Code `@launchpad-explore what next?`, or `@launchpad-explore show me
 everything about dashboards`. It offers three paths (an Explore, a Build and a Stretch prompt) that fit what you've
-done so far and the budget you have left.
+done so far and what you've spent.
 
 ## How to use a prompt
 
@@ -107,8 +107,8 @@ carry the tested steps, and each prompt ends with its skill's verify step.
 
 ## Suggested 4-week path
 
-One way to spend the planned **$1,000** at list price ([../docs/BUDGET.md](../docs/BUDGET.md)) over 30 days, mixing the
-missions with explore prompts. It assumes about 6–12 hours of hands-on time a week. Most of the cost is warehouse
+One way through the 30 days, mixing the missions with explore prompts, and roughly what it uses at list price
+([../docs/BUDGET.md](../docs/BUDGET.md)). It assumes about 6–12 hours of hands-on time a week. Most of the cost is warehouse
 and app time while you work, not the prompts themselves. These are estimates, and your spend depends on how much
 you explore. The cost guard and the 50/80/100% alerts keep the total in check.
 
@@ -121,11 +121,11 @@ you explore. The cost guard and the 50/80/100% alerts keep the total in check.
 | 4 · Govern, optimize, own it | M13–M17 | X-GOV-1, X-GOV-4, X-GOV-6, X-FIN-1, X-FIN-4, X-FIN-5, X-BYOD-1, X-BYOD-5 | ~7 h · $59 | ~3 h · $23 (incl. a history run) | $10 | ~60 h · $29 | $35 | BYOD activation, Delta Sharing · $50 | $15 | $10 | **≈ $231** |
 | **Total** (incl. the launch) | | | **$277** | **$110** | **$40** | **$73** | **$160** | **$100** | **$60** | **$40** | **≈ $895** |
 
-That leaves about **$100 of the $140 reserve** in BUDGET.md for whatever you want to explore more. The plan's
-buckets are: warehousing $280, Lakehouse//RT $110, Lakebase $40, apps $75, AI $160, double-clicks $100, heartbeat $60,
-launch $35 and reserve $140. Ask `@launchpad-finops` at any time for spend to date and the projection.
+That's close to the around-$1,000 heads-up in BUDGET.md, with room left for whatever else you want to explore. It's
+a guide, not a target: do more or less as you like, and ask `@launchpad-finops` at any time for spend to date and the
+projection.
 
 **Only an hour or two a week?** Switch to **steady pace** after the launch (START_HERE widget 9, or X-FIN-8). The app
 then stays on and takes store orders during store hours, an hourly pulse moves them through the pipeline and checks
-a live-orders alert, and the Genie Agent emails a morning briefing: about $790 of the $1,000 runs by itself (measured), so
-the missions alone (1–2 hours a week) land near the plan. See [../docs/BUDGET.md](../docs/BUDGET.md), "Pace".
+a live-orders alert, and the Genie Agent emails a morning briefing: about $790 of usage runs by itself over 30 days (measured),
+so the platform keeps working between your sessions even with 1–2 hands-on hours a week. See [../docs/BUDGET.md](../docs/BUDGET.md), "Pace".

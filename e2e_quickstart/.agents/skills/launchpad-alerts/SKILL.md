@@ -21,7 +21,7 @@ yet, switch to the `launchpad-start` skill.
 | `Launchpad · Revenue drop` | latest day's net revenue < 65% of the prior 7-day average (`gold_daily_sales`) | `revenue_dip` |
 | `Launchpad · Sentiment spike` | latest day's negative tickets > 2× the prior 7-day average (`gold_ticket_insights`) | `sentiment_spike` |
 | `Launchpad · Data quality` | expectations dropped > 1% of silver rows in 24 h (pipeline event log) | `dq_spike` |
-| `Launchpad · Spend 50% / 80% / 100%` | demo spend crosses the budget share (`fin_usage_daily`) | — |
+| `Launchpad · Spend 50% / 80% / 100%` | demo spend crosses that share of the spend limit (`fin_usage_daily`) | — |
 
 Their own schedules are **PAUSED**. The daily job evaluates all six in its `alert_*` tasks after the pipeline and the
 cost guard, so the Serverless SQL warehouse wakes once a day for them.

@@ -17,7 +17,7 @@ resources:
   alerts:
     spend_50:
       display_name: "Launchpad · Spend 50%"
-      custom_summary: "Launchpad demo spend reached 50% of its budget"
+      custom_summary: "Launchpad demo spend reached 50% of its spend limit"
       query_text: >-
         SELECT coalesce(sum(usd), 0) / ${var.budget_usd} AS spend_pct
         FROM ${var.catalog}.${resources.schemas.launchpad.name}.fin_usage_daily
@@ -43,7 +43,7 @@ resources:
 
     spend_80:
       display_name: "Launchpad · Spend 80%"
-      custom_summary: "Launchpad demo spend reached 80% of its budget: review the FinOps dashboard"
+      custom_summary: "Launchpad demo spend reached 80% of its spend limit: review the FinOps dashboard"
       query_text: >-
         SELECT coalesce(sum(usd), 0) / ${var.budget_usd} AS spend_pct
         FROM ${var.catalog}.${resources.schemas.launchpad.name}.fin_usage_daily
@@ -69,7 +69,7 @@ resources:
 
     spend_100:
       display_name: "Launchpad · Spend 100%"
-      custom_summary: "Launchpad demo spend reached its budget: the cost guard enters safe mode at 90%"
+      custom_summary: "Launchpad demo spend reached its spend limit: the cost guard enters safe mode at 90%"
       query_text: >-
         SELECT coalesce(sum(usd), 0) / ${var.budget_usd} AS spend_pct
         FROM ${var.catalog}.${resources.schemas.launchpad.name}.fin_usage_daily

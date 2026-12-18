@@ -83,7 +83,7 @@ START_HERE = [
     md("""
 # 🚀 Databricks End-to-End Quickstart — START HERE
 
-**A 30-day, ~$1,000 guided tour of the Databricks Data Intelligence Platform**, built on a fictional omni-channel
+**A 30-day guided tour of the Databricks Data Intelligence Platform**, built on a fictional omni-channel
 retailer, *Lakeshore Outfitters*. This notebook deploys the workshop (or confirms the deployment if you used
 **Open in Databricks**), then builds the platform in **five chapters** — data, pipeline, Lakebase and the app,
 BI and Genie, cost and benchmarks — and hands you a **Launch card** with links to every asset.
@@ -115,6 +115,10 @@ most of it the first pipeline run and a baseline benchmark.
 Every bundle resource is named `[e2e_quickstart] …`, the schema is `e2e_quickstart_launchpad`, and the **TEARDOWN**
 notebook removes everything.
 
+> **Heads-up on cost:** the full 30-day experience typically uses **around $1,000 of Databricks usage at list price**,
+> the cost of running a real platform for a month. It's not a target: you decide how much you explore, and the spend
+> alerts and cost guard keep you under the limit you set in widget 3.
+
 > **Requirements** (details in README.md): a trial or company workspace (not Free Edition), serverless compute,
 > workspace admin (recommended), **Lakehouse//RT (Beta)** (your Databricks account team enables it, then an admin
 > turns it on under **Previews**), a catalog on your own cloud storage (Lakehouse//RT can't read Default Storage), and
@@ -128,7 +132,7 @@ notebook removes everything.
 
 dbutils.widgets.text("catalog", str(TARGET_VARIABLES.get("catalog") or "workspace"), "1 · Catalog")
 dbutils.widgets.text("notification_email", me, "2 · Email for alerts")
-dbutils.widgets.text("budget_usd", "1000", "3 · Budget (USD)")
+dbutils.widgets.text("budget_usd", "1000", "3 · Spend limit (USD)")
 dbutils.widgets.dropdown("timezone", "UTC", ["UTC", "America/Los_Angeles", "America/Denver", "America/Chicago",
     "America/New_York", "America/Sao_Paulo", "Europe/London", "Europe/Berlin", "Asia/Kolkata", "Asia/Singapore",
     "Asia/Tokyo", "Australia/Sydney"], "4 · Time zone")
@@ -213,12 +217,12 @@ card = verify.run_mission(w, cfg, "M0", save=False)
 displayHTML(card["card_html"])
 log.ok(f"Mission M0: {card['status']} — {card['detail']}")'''),
     md("""### Pace: lean or steady  *(optional; widget 9)*
-How much of the budget runs on its own. **lean** (the default): the app sleeps when idle and the platform runs once
+How much of the experience runs on its own between your sessions. **lean** (the default): the app sleeps when idle and the platform runs once
 a day, so about $80–95 of the month runs by itself and the rest is your hands-on time. **steady**, for a guided
 evaluation with an hour or two a week: the app stays on and takes a trickle of store orders during store hours
 (08:00–18:59 in widget 4's time zone), an hourly pulse job moves them through the pipeline and checks a live-orders
-alert, and the Genie Agent emails you a morning briefing. About $790 of the $1,000 then runs by itself (measured). Switch
-back any time (here, `@launchpad-finops`, or `launchpad pace lean`); at 90% of the budget the cost guard switches
+alert, and the Genie Agent emails you a morning briefing. About $790 of usage then runs by itself over 30 days (measured). Switch
+back any time (here, `@launchpad-finops`, or `launchpad pace lean`); at 90% of your spend limit the cost guard switches
 back to lean for you. Details: docs/BUDGET.md, "Pace"."""),
     code('''from launchpad import pace
 _want = dbutils.widgets.get("pace")
@@ -233,7 +237,7 @@ for _label, _usd in _r["estimate"]["lines"]:
 print(f"  {'Runs by itself over 30 days (estimate)':<55} ${_r['estimate']['automated_usd']:>8,.2f}")'''),
     md("""
 ### ✅ What next?
-1. Open **Mission Control** (the app link above) — it tracks your missions and spend vs. budget.
+1. Open **Mission Control** (the app link above) — it tracks your missions and spend against your limit.
 2. Start **Week 1** in `docs/MISSIONS.md`; the Genie Code prompts for each mission are in `prompts/missions.md`.
 3. Go deeper in any area with the further-exploration prompts in `prompts/README.md`, or ask Genie Code
    `@launchpad-explore`.

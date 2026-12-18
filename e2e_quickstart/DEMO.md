@@ -4,16 +4,17 @@
 
 ## 1. Goal
 
-A customer clones one Git repo into a new or existing Databricks workspace, runs **one notebook**, and gets a
-fully working, end-to-end Data Intelligence Platform demo built on a fictional retailer (**Lakeshore Outfitters**).
-They then spend ~30 days exploring guided **missions** (some driven by Genie Code prompts), spending
-**about $1,000 of DBUs at list price**, with guardrails that keep spend predictable. When done, one notebook
-tears **everything** down and verifies nothing is left.
+A customer clones one Git repo into a new or existing Databricks workspace, runs **one notebook**, and gets a fully
+working, end-to-end Data Intelligence Platform demo built on a fictional retailer (**Lakeshore Outfitters**). They
+then spend ~30 days exploring guided **missions** (some driven by Genie Code prompts). Heads-up: the full month
+typically uses **around $1,000 of DBUs at list price**, the cost of an immersive month on a real platform (not a
+target), with guardrails that keep spend predictable. When done, one notebook tears **everything** down and verifies
+nothing is left.
 
 Design principles (in priority order):
 1. **Simple to experience.** 3 steps to launch, 1 step to tear down. Every link printed for you. Sensible defaults.
 2. **Predictable spend.** Every resource is tagged, auto-stops/scales to zero, is visible on a FinOps dashboard,
-   and is covered by a cost guard that downgrades the demo before the budget is blown.
+   and is covered by a cost guard that downgrades the demo before spend passes the limit you set.
 3. **Comprehensive.** Ingestion → pipelines → jobs → warehousing (Serverless SQL vs Lakehouse Real-Time (Lakehouse//RT, Beta)) → semantic layer →
    AI/BI + Genie + alerts → Lakebase Autoscaling → Apps → FMAPI/AI Functions → Genie Code → governance → FinOps.
 4. **Genie Code is the front door, and semi-deterministic.** Genie Code deploys and builds the platform in five
@@ -102,14 +103,14 @@ See `docs/CONTRACTS.md` for exact schemas. Default scale: 100K customers, 2.5K p
 ~1.2M orders / ~3M order lines, ~18M clickstream events, ~30K support tickets over 90 days of history, plus one
 new day of data per daily run.
 
-## 5. Budget ($1,000 at list price, AWS us-east-1 Enterprise)
+## 5. What it costs (around $1,000 at list price, AWS us-east-1 Enterprise; a heads-up, not a target)
 
 Unit prices (from `system.billing.list_prices`, list prices measured in a test workspace on AWS us-east-1, Dec 2026;
 yours may differ): Serverless SQL $0.70/DBU · Lakehouse//RT $0.70/DBU, with 30% fewer DBUs emitted until 2027-01-31
 (observed in that workspace's billing data) · Jobs/SDP serverless $0.45/DBU · Apps/all-purpose serverless $0.95/DBU ·
 Lakebase $0.52/DBU (0.213 DBU per CU-hour) · FMAPI $0.07/DBU · Storage $0.023/DSU.
 
-| Bucket | Plan | Notes |
+| Bucket | Typical | Notes |
 |---|---|---|
 | Launch (one-time) | $35 | backfill, full refresh (≈ $28 of AI Functions on 7 days of tickets), provisioning, first benchmark |
 | Platform heartbeat (automated, 30 days) | $60 | daily job + pipeline + Lakebase sync + alert evaluation + cost guard |

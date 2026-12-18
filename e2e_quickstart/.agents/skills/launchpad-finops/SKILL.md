@@ -1,6 +1,6 @@
 ---
 name: launchpad-finops
-description: Answer cost and budget questions for Launchpad — spend to date by module/product, projection to day 30, what's running, guardrail status — and adjust guardrails safely, including the pace (lean or steady, which sets how much of the budget runs on its own). Use for "how much have I spent", "budget", "cost", "DBUs", "what is running", "safe mode", "pace", "steady", "keep it running".
+description: Answer cost and budget questions for Launchpad — spend to date by module/product, projection to day 30, what's running, guardrail status — and adjust guardrails safely, including the pace (lean or steady, which sets how much runs on its own between sessions). Use for "how much have I spent", "budget", "cost", "DBUs", "what is running", "safe mode", "pace", "steady", "keep it running".
 ---
 
 # Launchpad FinOps (mission M14)
@@ -70,7 +70,7 @@ that workspace's billing data) · App ≈ $0.48/h while running (sleeps after 30
 (scales to zero) · jobs & pipeline serverless $0.45/DBU.
 
 ## Guardrails you can explain or run
-- Alerts at 50/80/100% of budget email the owner. At 90% the cost guard enters **safe mode** (pauses the daily
+- Alerts at 50/80/100% of the spend limit email the owner. At 90% the cost guard enters **safe mode** (pauses the daily
   job, switches steady pace back to lean, stops the app and warehouses, deletes optional endpoints).
 - Run a status check: notebook `{ctx["files_root"]}/src/notebooks/ops/cost_guard` with `mode=status`.
 - Account admins can add an account **budget** (Account console → Usage → Budgets, filter tag `launchpad`) and a

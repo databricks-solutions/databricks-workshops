@@ -244,12 +244,12 @@
               "encodings": {
                 "value": {
                   "fieldName": "budget_usd",
-                  "displayName": "Budget (USD)"
+                  "displayName": "Spend limit (USD)"
                 }
               },
               "frame": {
                 "showTitle": true,
-                "title": "Budget (USD)"
+                "title": "Spend limit (USD)"
               }
             }
           },
@@ -425,7 +425,7 @@
             "name": "w009",
             "multilineTextboxSpec": {
               "lines": [
-                "### Burn-down vs plan"
+                "### Burn-down vs the typical curve"
               ]
             }
           },
@@ -481,7 +481,7 @@
                   "fields": [
                     {
                       "fieldName": "sum(plan_usd)",
-                      "displayName": "plan usd"
+                      "displayName": "typical usd"
                     },
                     {
                       "fieldName": "sum(actual_usd)",
@@ -492,7 +492,7 @@
               },
               "frame": {
                 "showTitle": true,
-                "title": "Cumulative spend vs plan (demo day)"
+                "title": "Cumulative spend vs the typical curve (demo day)"
               }
             }
           },

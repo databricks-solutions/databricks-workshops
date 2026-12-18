@@ -1,10 +1,16 @@
 # 🚀 Databricks End-to-End Quickstart
 
-**A self-guided, 30-day tour of the Databricks Data Intelligence Platform for about $1,000 of usage, with Genie Code
-as your guide.** You open Genie Code, paste one prompt, and it deploys a complete, working platform for a fictional
-retailer, *Lakeshore Outfitters* (web, mobile app and 60 stores), building it with you in five chapters and showing
-you each layer as it appears. Then you explore it mission by mission, building parts of it yourself with Genie Code,
-and go deeper wherever you like with further-exploration prompts. When you're done, one notebook removes everything.
+**A self-guided, 30-day tour of the Databricks Data Intelligence Platform, with Genie Code as your guide.** You open
+Genie Code, paste one prompt, and it deploys a complete, working platform for a fictional retailer, *Lakeshore
+Outfitters* (web, mobile app and 60 stores), building it with you in five chapters and showing you each layer as it
+appears. Then you explore it mission by mission, building parts of it yourself with Genie Code, and go deeper wherever
+you like with further-exploration prompts. When you're done, one notebook removes everything.
+
+> **Heads-up on cost:** this is a real platform running in your own workspace, so it uses real Databricks usage. The
+> full 30-day experience (the setup, a month of daily data, the app, and the missions and explorations you choose)
+> typically comes to **around $1,000 at list price**. That's what an immersive month on the whole platform costs, not
+> a target: you decide how much you explore, the spend alerts and the cost guard keep you under the limit you set
+> (`budget_usd`, default $1,000), and TEARDOWN removes everything when you're done.
 
 Its resources, Genie Code skills (`@launchpad-…`) and Python package use the short name **Launchpad**
 (`launchpad`), so that's the name you'll see in the workspace.
@@ -21,7 +27,7 @@ An **Open in Databricks** button will appear here once this workshop is merged a
 | **Lakebase** | Lakebase Autoscaling: serverless Postgres with scale-to-zero, branching, and a synced table serving lakehouse data in milliseconds |
 | **Apps** | *Ops Console*: mission control, embedded dashboard, Lakebase vs RT vs SQL latency race, live orders, AI assistant |
 | **AI** | Foundation Model APIs via Unity Gateway · AI Functions · MLflow + Model Serving · coding agents (Genie Code CLI, Claude Code, Codex) on Databricks models |
-| **Governance & FinOps** | Unity Catalog lineage, column masks, tags, data classification, data quality monitoring · Delta Sharing · spend dashboard, budget alerts, automatic cost guard |
+| **Governance & FinOps** | Unity Catalog lineage, column masks, tags, data classification, data quality monitoring · Delta Sharing · spend dashboard, spend alerts, automatic cost guard |
 
 ## What the deploy creates
 
@@ -118,7 +124,7 @@ so the result is the same every time.
 4. **Explore.** Open **Mission Control** (the app) and follow [docs/MISSIONS.md](docs/MISSIONS.md); each mission has
    a Genie Code prompt in [prompts/missions.md](prompts/missions.md).
 
-**Without Genie Code:** open START_HERE, check the widgets at the top (catalog, email, budget; the defaults usually
+**Without Genie Code:** open START_HERE, check the widgets at the top (catalog, email, spend limit; the defaults usually
 work) and click **Run all**. It runs the same cells in order and takes about **50 minutes**.
 
 START_HERE, TEARDOWN and the terminal CLI use the bundle target whose `workspace.host` matches the workspace (add one to
@@ -129,7 +135,7 @@ START_HERE, TEARDOWN and the terminal CLI use the bundle target whose `workspace
 [prompts/README.md](prompts/README.md) holds further-exploration prompts for every area (ingestion, pipelines, jobs,
 warehousing, Lakehouse//RT, dashboards, the Genie Agent, alerts, Lakebase, apps, AI, governance, FinOps, your own
 data), at three levels, each with what it creates and what it costs. Or ask Genie Code
-`@launchpad-explore What should I try next?` and it suggests a few, based on what you've done and the budget left.
+`@launchpad-explore What should I try next?` and it suggests a few, based on what you've done and what you've spent so far.
 
 ## Use your own catalog
 
@@ -172,33 +178,35 @@ preflight and the launch (needs the Databricks CLI ≥ 1.30 and [uv](https://doc
 |---|---|---|
 | `catalog` | `workspace` | Catalog for the schema `e2e_quickstart_launchpad` |
 | `notification_email` | the deploying user | Alerts, job failures and cost-guard emails |
-| `budget_usd` | `1000` | Budget the FinOps dashboard and the cost guard track |
+| `budget_usd` | `1000` | Spend limit (USD, list price) for the FinOps dashboard, the 50/80/100% alerts and the cost guard |
 | `schedule_pause_status` | `UNPAUSED` | `PAUSED` stops the daily heartbeat and the evening cost guard from running on their schedules |
 | `ai_backfill_days` | `7` | Days of past support tickets the launch enriches with AI Functions (about $25–30 once); `0` skips it |
 | `chat_model`, `fast_model` | Claude Sonnet 5.5, Claude Haiku 5.5 | The app assistant's models |
 
 ## What it costs
 
-Planned at **$1,000 at list price over 30 days** (list prices measured in a test workspace on AWS us-east-1,
-Dec 2026; yours may differ; see [docs/BUDGET.md](docs/BUDGET.md)). Measured there: the launch costs **≈ $35 once**
-(≈ $28 of it is AI Functions enriching the last week of support tickets in one batch; set `ai_backfill_days=0` to skip
-it), and the automated heartbeat (daily data, pipeline, sync, alerts, cost guard) **≈ $1.5–2 a day**. The deploy's
-setup job (today's data and one pipeline run, so the Genie Agent has its tables) adds an estimated $1–5 once (not yet
-measured). Most of the
-budget is reserved for *your* exploration time on warehouses, Genie, Genie Code and the app.
+**Heads-up:** the full 30-day experience typically uses **around $1,000 at list price**, the cost of running a real
+platform for a month (list prices measured in a test workspace on AWS us-east-1, Dec 2026; yours may differ; see
+[docs/BUDGET.md](docs/BUDGET.md)). It's not a target: how much you explore is up to you. Measured there: the launch
+costs **≈ $35 once** (≈ $28 of it is AI Functions enriching the last week of support tickets in one batch; set
+`ai_backfill_days=0` to skip it), and the automated heartbeat (daily data, pipeline, sync, alerts, cost guard) **≈
+$1.5–2 a day**. The deploy's setup job (today's data and one pipeline run, so the Genie Agent has its tables) adds an
+estimated $1–5 once (not yet measured). Most of the usage comes from *your* exploration time on warehouses, Genie,
+Genie Code and the app.
 
 ### Pace: lean or steady
 
-The **pace** decides how much of the budget runs on its own. Pick it after the launch (START_HERE widget 9,
-`@launchpad-finops`, or `launchpad pace steady` from a terminal) and change it any time; nothing is redeployed.
+The **pace** decides how much of the experience runs on its own between your sessions. Pick it after the launch
+(START_HERE widget 9, `@launchpad-finops`, or `launchpad pace steady` from a terminal) and change it any time; nothing
+is redeployed.
 
 | Pace | What runs by itself | Runs by itself over 30 days | For |
 |---|---|---|---|
 | **lean** (default) | the daily heartbeat and the evening guard; the app sleeps when idle | ≈ $80–95 (measured) | 6–12 hands-on hours a week |
 | **steady** | the app stays on and takes about 30 store orders an hour during store hours; the hourly pulse job exports them through the pipeline and checks a live-orders alert; the Genie Agent emails a morning briefing | ≈ $790 (measured: ≈ $25 a day, plus the launch) | 1–2 hands-on hours a week, for example a guided evaluation |
 
-Store hours default to 08:00–18:59 in the time zone you pick. At 90% of the budget the cost guard switches back to
-lean. Details and the line-by-line estimate: [docs/BUDGET.md](docs/BUDGET.md#pace-lean-or-steady).
+Store hours default to 08:00–18:59 in the time zone you pick. At 90% of your spend limit the cost guard switches back
+to lean. Details and the line-by-line estimate: [docs/BUDGET.md](docs/BUDGET.md#pace-lean-or-steady).
 
 **What bills while it exists:**
 - the app, while it runs (about $0.48/h); with lean pace it sleeps after 30 idle minutes, with steady pace it stays on;
@@ -207,7 +215,7 @@ lean. Details and the line-by-line estimate: [docs/BUDGET.md](docs/BUDGET.md#pac
 - the daily and evening jobs, which run on schedule until you run TEARDOWN or set `schedule_pause_status: PAUSED`;
 - with steady pace, the hourly pulse job during store hours.
 
-**Guardrails:** spend is tracked on **Launchpad · FinOps & Spend**, with email alerts at 50/80/100% of budget. At 90%
+**Guardrails:** spend is tracked on **Launchpad · FinOps & Spend**, with email alerts at 50/80/100% of your spend limit. At 90%
 the **cost guard** enters safe mode (pauses schedules, switches steady pace back to lean, stops the app and
 warehouses, deletes optional endpoints).
 Optional endpoints from the double-click missions are deleted after 24 hours.

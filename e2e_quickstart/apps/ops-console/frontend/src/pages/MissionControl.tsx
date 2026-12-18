@@ -125,7 +125,7 @@ function SpendMeter({ spend, loading, onRefresh }: { spend: Spend | null; loadin
         <div className="text-[13.5px] text-ink">{spend?.message ?? 'Cost data appears after the first daily run'}</div>
         <p className="text-[12.5px] text-ink-2">
           The daily job attributes every Launchpad resource's DBUs from <code className="rounded bg-hair-2 px-1">system.billing.usage</code> and
-          writes <code className="rounded bg-hair-2 px-1">fin_usage_daily</code>. Budget: {usd(spend?.budget_usd ?? 1000, 0)}.
+          writes <code className="rounded bg-hair-2 px-1">fin_usage_daily</code>. Spend limit: {usd(spend?.budget_usd ?? 1000, 0)}.
         </p>
       </div>
     )
@@ -148,19 +148,19 @@ function SpendMeter({ spend, loading, onRefresh }: { spend: Spend | null; loadin
           <span className="text-[44px] leading-none font-semibold tracking-[-0.03em] text-ink">{usd(spend.total_usd)}</span>
         </div>
         <div className="mt-1.5 text-[13px] text-ink-2">
-          of {usd(spend.budget_usd, 0)} budget · <span className="font-medium text-ink">{pct.toFixed(1)}%</span> · {spend.days_elapsed} days
+          of {usd(spend.budget_usd, 0)} limit · <span className="font-medium text-ink">{pct.toFixed(1)}%</span> · {spend.days_elapsed} days
         </div>
         <div className="relative mt-2.5 h-2.5 w-full rounded-full" style={{ background: track }} role="meter" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
           <div className="lp-grow h-2.5 rounded-full" style={{ width: `${Math.min(100, Math.max(pct, 1.5))}%`, background: fill }} />
           {planPct != null && (
-            <div className="absolute -top-1 -bottom-1 w-[2px] rounded bg-ink" style={{ left: `calc(${Math.min(100, planPct)}% - 1px)` }} title={`Plan to date ${usd(spend.plan_to_date_usd)}`} />
+            <div className="absolute -top-1 -bottom-1 w-[2px] rounded bg-ink" style={{ left: `calc(${Math.min(100, planPct)}% - 1px)` }} title={`Typical to date ${usd(spend.plan_to_date_usd)}`} />
           )}
         </div>
         {planPct != null && (
           <div className="mt-1.5 flex items-center gap-1.5 text-[12px] text-ink-2">
-            <span className="inline-block h-3 w-[2px] rounded bg-ink" /> plan for day {spend.days_elapsed}: {usd(spend.plan_to_date_usd, 0)}
+            <span className="inline-block h-3 w-[2px] rounded bg-ink" /> typical for day {spend.days_elapsed}: {usd(spend.plan_to_date_usd, 0)}
             <span className="text-ink-3">
-              ({(spend.total_usd ?? 0) <= (spend.plan_to_date_usd ?? 0) ? `${usd((spend.plan_to_date_usd ?? 0) - (spend.total_usd ?? 0), 0)} under plan` : `${usd((spend.total_usd ?? 0) - (spend.plan_to_date_usd ?? 0), 0)} over plan`})
+              ({(spend.total_usd ?? 0) <= (spend.plan_to_date_usd ?? 0) ? `${usd((spend.plan_to_date_usd ?? 0) - (spend.total_usd ?? 0), 0)} below typical` : `${usd((spend.total_usd ?? 0) - (spend.plan_to_date_usd ?? 0), 0)} above typical`})
             </span>
           </div>
         )}
@@ -168,7 +168,7 @@ function SpendMeter({ spend, loading, onRefresh }: { spend: Spend | null; loadin
           <span>
             Projected 30-day: <span className="font-medium text-ink">{usd(projected, 0)}</span> at {usd(spend.run_rate_usd_per_day)}/day
           </span>
-          {over ? <Pill tone="bad">over budget</Pill> : <Pill tone="good">on track</Pill>}
+          {over ? <Pill tone="bad">over your limit</Pill> : <Pill tone="good">within your limit</Pill>}
         </div>
       </div>
 
@@ -341,7 +341,7 @@ export default function MissionControl() {
         </div>
 
         <div className="min-w-0 space-y-5">
-          <Card title="Spend vs budget" subtitle="Demo DBUs at list price">
+          <Card title="Spend vs your limit" subtitle="Demo DBUs at list price">
             <SpendMeter spend={spend.data} loading={spend.loading} onRefresh={() => spend.reload(true)} />
             {spend.error && <Notice tone="bad" className="mt-3">{spend.error}</Notice>}
           </Card>
