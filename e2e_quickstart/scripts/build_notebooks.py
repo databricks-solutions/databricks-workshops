@@ -217,7 +217,7 @@ How much of the budget runs on its own. **lean** (the default): the app sleeps w
 a day, so about $80–95 of the month runs by itself and the rest is your hands-on time. **steady**, for a guided
 evaluation with an hour or two a week: the app stays on and takes a trickle of store orders during store hours
 (08:00–18:59 in widget 4's time zone), an hourly pulse job moves them through the pipeline and checks a live-orders
-alert, and the Genie Agent emails you a morning briefing. About $750–800 of the $1,000 then runs by itself. Switch
+alert, and the Genie Agent emails you a morning briefing. About $790 of the $1,000 then runs by itself (measured). Switch
 back any time (here, `@launchpad-finops`, or `launchpad pace lean`); at 90% of the budget the cost guard switches
 back to lean for you. Details: docs/BUDGET.md, "Pace"."""),
     code('''from launchpad import pace

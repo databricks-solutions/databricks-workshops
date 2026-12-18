@@ -54,28 +54,31 @@ without a redeploy: START_HERE widget 9, `@launchpad-finops switch to steady pac
 | Pipeline | once a day (daily job) | also hourly in store hours (the pulse job, `launchpad-05-pulse`) |
 | Alerts | once a day | plus a live-orders check every pulse (one ≈ 6-minute warehouse wake-up) |
 | Genie | when you ask | plus a morning briefing: the Genie Agent answers the questions in `src/genie/briefing.json` and an alert emails the answers |
-| Runs by itself over 30 days | **≈ $80–95** (measured) | **≈ $750–800** (estimate, below) |
+| Runs by itself over 30 days | **≈ $80–95** (measured) | **≈ $790** (measured, below) |
 | For | 6–12 hands-on hours a week | 1–2 hands-on hours a week, for example a guided evaluation |
 
-Steady, line by line (estimates for 30 days from the unit prices above, with the default 11 store hours; not yet
-measured end to end):
+Steady, measured over 24 hours in a test workspace (AWS us-east-1, list price, 2026-12-17 16:00 → 12-18 16:00 UTC,
+store hours 08–18 New York, nobody using the app): **$25.69**, or about **$25.15 on a typical day**. That window held
+two morning briefings; a normal day has one. All 11 pulses succeeded, and the app stayed on through the evening guard.
 
-| What | 30 days |
-|---|---|
-| Launch (one-time) | $35 |
-| Daily heartbeat + evening guard | $60 |
-| App always on (MEDIUM, 24/7) | $342 |
-| Pulse: live-orders alert, 11 warehouse wake-ups a day (≈ 6 min each) | $277 |
-| Pulse: hourly export + pipeline update | $23 |
-| Lakebase during store hours (0.5 CU) | $18 |
-| Genie morning briefing (warehouse time; Genie's own LLM use is within a named user's free monthly allowance) | $14 |
-| App catalog refresh on Lakehouse//RT (once a day) | $18 |
-| **Runs by itself** | **≈ $787** |
+| What | Measured per day | 30 days |
+|---|---|---|
+| App always on (MEDIUM, 24/7: 24 billed hours at $0.475) | $11.40 | $342 |
+| Pulse warehouse: 11 wake-ups (≈ $0.81 each; the briefing pulse ≈ $1.35) | $9.46 | $284 |
+| Pulse jobs + 11 incremental pipeline updates | $1.27 | $38 |
+| Lakehouse//RT (the app's product catalog, refreshed once a day) | $0.47 | $14 |
+| Lakebase (store orders, hourly export, sync; scales to zero overnight) | $0.26 | $8 |
+| Daily heartbeat + evening guard | $2.30 | $69 |
+| **Typical day / 30 days** | **$25.15** | **≈ $755** |
+| Launch (one-time) | | $35 |
+| **Runs by itself** | | **≈ $790** |
 
-1–2 hands-on hours a week add roughly $40–80 of warehouse time, so steady lands around $830–900, with the reserve
-left for anything you explore further. Fewer store hours cost less (`--start-hour`, `--end-hour`). With steady pace
-the FinOps dashboard plans the budget as: launch $35, heartbeat $85, warehousing $360, Lakehouse//RT $45, Lakebase
-$40, apps $345, AI $40, double-clicks $20, reserve $30.
+Genie's own LLM use for the briefing didn't show in billing: it's within a named user's free monthly allowance (the
+pulse runs as the deployer). 1–2 hands-on hours a week add roughly $40–80 of warehouse time, so steady lands around
+$830–870, with the reserve left for anything you explore further. Fewer store hours cost less (`--start-hour`,
+`--end-hour`); the app line stays. `launchpad pace status` prints the same estimate from these unit costs. With
+steady pace the FinOps dashboard plans the budget as: launch $35, heartbeat $85, warehousing $360, Lakehouse//RT $45,
+Lakebase $40, apps $345, AI $40, double-clicks $20, reserve $30.
 
 Steady spends money whether or not anyone logs in; that's the point, and the reason to say so up front. The
 guardrails still apply: at 90% of the budget (spent or projected) the cost guard's safe mode switches back to lean,

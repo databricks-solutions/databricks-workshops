@@ -192,7 +192,7 @@ The **pace** decides how much of the budget runs on its own. Pick it after the l
 | Pace | What runs by itself | Runs by itself over 30 days | For |
 |---|---|---|---|
 | **lean** (default) | the daily heartbeat and the evening guard; the app sleeps when idle | ≈ $80–95 (measured) | 6–12 hands-on hours a week |
-| **steady** | the app stays on and takes about 30 store orders an hour during store hours; the hourly pulse job exports them through the pipeline and checks a live-orders alert; the Genie Agent emails a morning briefing | ≈ $750–800 (estimate) | 1–2 hands-on hours a week, for example a guided evaluation |
+| **steady** | the app stays on and takes about 30 store orders an hour during store hours; the hourly pulse job exports them through the pipeline and checks a live-orders alert; the Genie Agent emails a morning briefing | ≈ $790 (measured: ≈ $25 a day, plus the launch) | 1–2 hands-on hours a week, for example a guided evaluation |
 
 Store hours default to 08:00–18:59 in the time zone you pick. At 90% of the budget the cost guard switches back to
 lean. Details and the line-by-line estimate: [docs/BUDGET.md](docs/BUDGET.md#pace-lean-or-steady).

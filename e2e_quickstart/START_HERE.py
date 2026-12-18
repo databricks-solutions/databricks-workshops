@@ -251,7 +251,7 @@ log.ok(f"Mission M0: {card['status']} — {card['detail']}")
 # MAGIC a day, so about $80–95 of the month runs by itself and the rest is your hands-on time. **steady**, for a guided
 # MAGIC evaluation with an hour or two a week: the app stays on and takes a trickle of store orders during store hours
 # MAGIC (08:00–18:59 in widget 4's time zone), an hourly pulse job moves them through the pipeline and checks a live-orders
-# MAGIC alert, and the Genie Agent emails you a morning briefing. About $750–800 of the $1,000 then runs by itself. Switch
+# MAGIC alert, and the Genie Agent emails you a morning briefing. About $790 of the $1,000 then runs by itself (measured). Switch
 # MAGIC back any time (here, `@launchpad-finops`, or `launchpad pace lean`); at 90% of the budget the cost guard switches
 # MAGIC back to lean for you. Details: docs/BUDGET.md, "Pace".
 

@@ -4,7 +4,7 @@ lean    (default) the app sleeps when idle and the platform runs once a day (dai
         $80–95 of the 30-day budget runs by itself; the rest is your hands-on time.
 steady  the stack runs like a production one: the app stays on, it takes a steady trickle of store orders during
         store hours, the hourly pulse job (launchpad-05-pulse) exports them through the pipeline and checks the
-        live-orders alert, and the Genie Agent emails a morning briefing. About $750–800 runs by itself, so 1–2
+        live-orders alert, and the Genie Agent emails a morning briefing. About $790 runs by itself (measured), so 1–2
         hands-on hours a week land near the $1,000 plan.
 
 The state file holds the choice (state["pace"]), so START_HERE, Genie Code (`@launchpad-finops`) and the terminal
@@ -28,15 +28,15 @@ DEFAULTS = {"mode": LEAN, "timezone": "UTC", "start_hour": 8, "end_hour": 18, "b
 PULSE_MINUTE = 30                # the pulse runs at :30 past each store hour (the daily job runs on the hour)
 ORDERS_PER_HOUR = 30             # the app's store traffic during store hours (steady only)
 
-# Estimates for 30 days at list price (docs/BUDGET.md "Unit prices used"); docs/BUDGET.md has the measured numbers.
-SQL_PER_HOUR = 8.40              # Small Serverless SQL warehouse while running
-PULSE_WAREHOUSE_MIN = 6          # one wake-up per pulse: ~1 min of alert queries + 5 min auto-stop
-PULSE_JOBS_USD = 0.07            # serverless job tasks + one incremental pipeline update per pulse
+# Unit costs at list price, measured in a test workspace over 24 hours of steady pace (AWS us-east-1, 2026-12-17/18,
+# docs/BUDGET.md "Pace"): the 30-day estimate is these × the store hours × 30 days.
+PULSE_WAREHOUSE_USD = 0.81       # one Small SQL warehouse wake-up per pulse (alert queries + 5-minute auto-stop)
+PULSE_JOBS_USD = 0.115           # serverless job tasks + one incremental pipeline update per pulse
 APP_PER_HOUR = 0.475             # MEDIUM app: 0.5 DBU/h × $0.95
-LAKEBASE_CU_HOUR = 0.11          # Lakebase Autoscaling, at its 0.5 CU floor while orders trickle in
-BRIEFING_USD_PER_DAY = 0.45      # ~3 extra warehouse minutes for the Genie Agent's queries (Genie's own LLM use
-                                 # is covered by the per-user free allowance for a named user's job)
-RT_CATALOG_USD_PER_DAY = 0.60    # the app's product/store catalog refresh on Lakehouse//RT, once a day
+LAKEBASE_USD_PER_STORE_HOUR = 0.024   # store orders, the hourly export and the sync (Lakebase scales to zero overnight)
+BRIEFING_USD_PER_DAY = 0.55      # the Genie Agent's queries keep the warehouse up a few minutes longer (Genie's own
+                                 # LLM use is covered by the per-user free allowance for a named user's job)
+RT_CATALOG_USD_PER_DAY = 0.47    # the app's product/store catalog refresh on Lakehouse//RT, once a day
 LAUNCH_USD = 35.0
 HEARTBEAT_USD = 60.0
 
@@ -158,9 +158,9 @@ def estimate(rec: dict | None = None, days: int = 30) -> dict:
         pulses = hours * days
         lines += [
             ("App always on (MEDIUM, 24/7)", APP_PER_HOUR * 24 * days),
-            (f"Pulse: live-orders alert, {hours} warehouse wake-ups a day", pulses * PULSE_WAREHOUSE_MIN / 60 * SQL_PER_HOUR),
+            (f"Pulse: live-orders alert, {hours} warehouse wake-ups a day", pulses * PULSE_WAREHOUSE_USD),
             ("Pulse: hourly export + pipeline update", pulses * PULSE_JOBS_USD),
-            ("Lakebase during store hours", 0.5 * hours * days * LAKEBASE_CU_HOUR),
+            ("Lakebase during store hours", hours * days * LAKEBASE_USD_PER_STORE_HOUR),
             ("Genie morning briefing", BRIEFING_USD_PER_DAY * days),
             ("App catalog refresh (Lakehouse//RT)", RT_CATALOG_USD_PER_DAY * days),
         ]

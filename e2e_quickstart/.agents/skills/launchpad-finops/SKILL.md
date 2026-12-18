@@ -82,7 +82,7 @@ Never pause/stop/delete anything yourself unless the user asks; prefer explainin
 **lean**: the app sleeps when idle, the platform runs once a day (≈ $80–95 of the month by itself). **steady**: the
 app stays on and takes ≈ 30 store orders an hour in store hours, the hourly pulse job (`launchpad-05-pulse`) exports
 them through the pipeline and checks the live-orders alert, and the Genie Agent emails a morning briefing
-(questions in `src/genie/briefing.json`): ≈ $750–800 by itself, for people with 1–2 hands-on hours a week.
+(questions in `src/genie/briefing.json`): ≈ $25 a day, ≈ $790 a month by itself (measured), for people with 1–2 hands-on hours a week.
 Switch only when the user asks, after showing the estimate:
 `pace.set_pace(new_mode="steady", timezone="America/New_York", start_hour=8, end_hour=18)` or
 `pace.set_pace(new_mode="lean")`. Steady needs the launch complete. A redeploy pauses the pulse; the daily job's

@@ -127,5 +127,5 @@ launch $35 and reserve $140. Ask `@launchpad-finops` at any time for spend to da
 
 **Only an hour or two a week?** Switch to **steady pace** after the launch (START_HERE widget 9, or X-FIN-8). The app
 then stays on and takes store orders during store hours, an hourly pulse moves them through the pipeline and checks
-a live-orders alert, and the Genie Agent emails a morning briefing: about $750–800 of the $1,000 runs by itself, so
+a live-orders alert, and the Genie Agent emails a morning briefing: about $790 of the $1,000 runs by itself (measured), so
 the missions alone (1–2 hours a week) land near the plan. See [../docs/BUDGET.md](../docs/BUDGET.md), "Pace".
