@@ -125,7 +125,7 @@ def _bare_host(host: str | None) -> str:
 
 
 def target_for_host(targets: dict, host: str | None) -> str:
-    """The target whose workspace.host is this workspace (e.g. `fevm` in the workshop team's workspace), otherwise the
+    """The target whose workspace.host is this workspace (a target you added for a specific workspace), otherwise the
     default target (`dev`, which sets no host and deploys wherever it's opened)."""
     here = _bare_host(host)
     for name, t in targets.items():

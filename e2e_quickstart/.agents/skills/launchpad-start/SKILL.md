@@ -1,6 +1,6 @@
 ---
 name: launchpad-start
-description: Front door of the Databricks Launchpad quickstart (Lakeshore Outfitters demo) — check the workspace, deploy, then build the platform chapter by chapter from START_HERE with a short tour of each layer. Use first for "get started", "set up the quickstart", "launch", "continue", "next chapter", "where am I", "what's next", "explain chapter N", or when a setup step failed.
+description: Front door of the Databricks End-to-End Quickstart (Lakeshore Outfitters demo) — check the workspace, deploy, then build the platform chapter by chapter from START_HERE with a short tour of each layer. Use first for "get started", "set up the quickstart", "launch", "continue", "next chapter", "where am I", "what's next", "explain chapter N", or when a setup step failed.
 ---
 
 # Launchpad start: deploy, then build it in five chapters

@@ -6,7 +6,7 @@ resources:
     lakeshore_analyst:
       title: Launchpad · Lakeshore Analyst
       description: Ask about Lakeshore Outfitters sales, stores, products, customers, the digital funnel and customer support.
-        Revenue is net revenue. Time windows are relative to the latest data date. Built by Databricks Launchpad.
+        Revenue is net revenue. Time windows are relative to the latest data date. Built by the Databricks End-to-End Quickstart.
       warehouse_id: ${resources.sql_warehouses.sql.id}
       parent_path: /Workspace/Users/${workspace.current_user.userName}/e2e_quickstart
       lifecycle:

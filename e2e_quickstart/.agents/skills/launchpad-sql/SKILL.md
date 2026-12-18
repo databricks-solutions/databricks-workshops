@@ -1,6 +1,6 @@
 ---
 name: launchpad-sql
-description: SQL analytics and warehousing on Databricks Launchpad — the Serverless SQL warehouse, the Unity Catalog metric view mv_lakeshore_sales with MEASURE(), query profiles, query history in system tables, result caching, parameterized queries, and building a new metric view or SQL materialized view in the Launchpad schema. Use for "SQL", "metric view", "MEASURE", "query profile", "query history", "warehouse", "slow query", "semantic layer".
+description: SQL analytics and warehousing in the Databricks End-to-End Quickstart — the Serverless SQL warehouse, the Unity Catalog metric view mv_lakeshore_sales with MEASURE(), query profiles, query history in system tables, result caching, parameterized queries, and building a new metric view or SQL materialized view in the Launchpad schema. Use for "SQL", "metric view", "MEASURE", "query profile", "query history", "warehouse", "slow query", "semantic layer".
 ---
 
 # SQL and warehousing on Launchpad

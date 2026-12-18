@@ -1,4 +1,4 @@
-# AGENTS.md — instructions for coding agents working on Databricks Launchpad
+# AGENTS.md — instructions for coding agents working on the Databricks End-to-End Quickstart
 
 Applies to Genie Code CLI, Claude Code, Codex, Cursor and other agents opened in this repo.
 Genie Code *in the workspace* loads the same skills straight from the Git folder (Customizations → Skills → Add from

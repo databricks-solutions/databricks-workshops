@@ -154,7 +154,7 @@ export function Layout() {
             <Outlet />
           </main>
           <footer className="px-4 pb-5 text-center text-[11.5px] text-ink-3 sm:px-6">
-            Fictional retailer · synthetic data · Databricks Launchpad
+            Fictional retailer · synthetic data · Databricks End-to-End Quickstart
           </footer>
         </div>
       </div>

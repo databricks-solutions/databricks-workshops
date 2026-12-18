@@ -28,7 +28,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 
 def _target(profile: str) -> str:
     """The bundle target for this profile's workspace, as START_HERE picks it: the target whose workspace.host matches
-    (e.g. `fevm` in the workshop team's workspace), otherwise the default target `dev`."""
+    (a target you added for a specific workspace), otherwise the default target `dev`."""
     from . import deployer
 
     try:

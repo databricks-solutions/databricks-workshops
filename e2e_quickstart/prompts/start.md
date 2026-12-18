@@ -23,7 +23,7 @@ keep typing: Genie Code loads the skill from the name in your prompt.
 
 **Start**: checks the workspace, deploys (or confirms an Open in Databricks deploy), then offers chapter 1.
 ```
-@launchpad-start Get me started with the Databricks Launchpad quickstart in this workspace.
+@launchpad-start Get me started with the Databricks End-to-End Quickstart in this workspace.
 ```
 
 **Continue**: picks up at the next chapter that isn't done, in this chat or a new one.

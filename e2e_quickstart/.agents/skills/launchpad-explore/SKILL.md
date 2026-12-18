@@ -1,6 +1,6 @@
 ---
 name: launchpad-explore
-description: Choose-your-own-adventure guide for Databricks Launchpad — suggests the next 3 further-exploration prompts (Explore, Build, Stretch) from the repo's prompt library, matched to what the user wants to dig into, what they've already done and the budget left, or lists one area's full menu. Use for "what next", "explore more", "go deeper", "more prompts", "choose your own adventure", "what else can I try".
+description: Choose-your-own-adventure guide for the Databricks End-to-End Quickstart — suggests the next 3 further-exploration prompts (Explore, Build, Stretch) from the repo's prompt library, matched to what the user wants to dig into, what they've already done and the budget left, or lists one area's full menu. Use for "what next", "explore more", "go deeper", "more prompts", "choose your own adventure", "what else can I try".
 ---
 
 # Explore further (choose your own adventure)

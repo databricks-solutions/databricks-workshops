@@ -4,7 +4,7 @@ resources:
     launchpad:
       catalog_name: ${var.catalog}
       name: launchpad
-      comment: "Databricks Launchpad demo (Lakeshore Outfitters). Created by the launchpad bundle; remove with the TEARDOWN notebook."
+      comment: "Databricks End-to-End Quickstart (Lakeshore Outfitters). Created by the launchpad bundle; remove with the TEARDOWN notebook."
       properties:
         launchpad: ${var.demo_id}
         launchpad_module: foundation

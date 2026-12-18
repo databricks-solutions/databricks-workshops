@@ -26,7 +26,7 @@ from launchpad import api, deployer, launcher, log, naming, state
 from launchpad.config import LaunchpadConfig
 w = api.client()
 me = api.current_user(w)
-# The bundle target for this workspace: `fevm` in the workshop team's workspace, otherwise the default `dev`.
+# The bundle target for this workspace: the one whose workspace.host matches, otherwise the default `dev`.
 targets = deployer.bundle_targets(REPO)
 TARGET = deployer.target_for_host(targets, w.config.host)
 TARGET_VARIABLES = deployer.target_variables(targets, TARGET)
@@ -81,7 +81,7 @@ def _chapter_code(n: int) -> str:
 
 START_HERE = [
     md("""
-# 🚀 Databricks Launchpad — START HERE
+# 🚀 Databricks End-to-End Quickstart — START HERE
 
 **A 30-day, ~$1,000 guided tour of the Databricks Data Intelligence Platform**, built on a fictional omni-channel
 retailer, *Lakeshore Outfitters*. This notebook deploys the workshop (or confirms the deployment if you used
@@ -106,7 +106,7 @@ appears.
 1. Once: Genie Code → **Customizations** → **Skills** → **New** → **Add from workspace folder** → pick this Git
    folder's `e2e_quickstart/.agents/skills`. The skills load straight from the folder; nothing is installed.
 2. Open Genie Code in this notebook (Agent mode) and paste the start prompt from `prompts/start.md`:
-   `@launchpad-start Get me started with the Databricks Launchpad quickstart in this workspace.`
+   `@launchpad-start Get me started with the Databricks End-to-End Quickstart in this workspace.`
 3. Come back any time with `@launchpad-start continue`.
 
 **B · Run all.** Check the widgets at the top (the defaults usually work), then **Run all**: about **50 minutes**,
@@ -245,7 +245,7 @@ print(f"  {'Runs by itself over 30 days (estimate)':<55} ${_r['estimate']['autom
 
 TEARDOWN = [
     md("""
-# 🧹 Databricks Launchpad — TEARDOWN
+# 🧹 Databricks End-to-End Quickstart — TEARDOWN
 
 Deletes **everything** Launchpad created: the app, jobs, pipeline, warehouses, dashboards, alerts, Genie Agent,
 Lakebase project (permanently), synced tables, optional endpoints, the schema `e2e_quickstart_launchpad` (all tables

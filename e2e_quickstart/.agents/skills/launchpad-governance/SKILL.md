@@ -1,6 +1,6 @@
 ---
 name: launchpad-governance
-description: Unity Catalog governance on Databricks Launchpad — lineage from landing files to the dashboard, the PII column masks on silver_customers, tags, row filters, Data Classification, data quality monitoring (anomaly detection), audit logs in system tables, and the M16b Delta Sharing mission. Use for "governance", "lineage", "PII", "mask", "row filter", "tags", "classification", "data quality monitoring", "audit", "who accessed", "Delta Sharing".
+description: Unity Catalog governance in the Databricks End-to-End Quickstart — lineage from landing files to the dashboard, the PII column masks on silver_customers, tags, row filters, Data Classification, data quality monitoring (anomaly detection), audit logs in system tables, and the M16b Delta Sharing mission. Use for "governance", "lineage", "PII", "mask", "row filter", "tags", "classification", "data quality monitoring", "audit", "who accessed", "Delta Sharing".
 ---
 
 # Launchpad governance

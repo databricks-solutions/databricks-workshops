@@ -1,4 +1,4 @@
-# e2e_quickstart: Databricks Launchpad, an end-to-end platform quickstart on a fictional retailer (Lakeshore
+# e2e_quickstart: the Databricks End-to-End Quickstart, a platform tour on a fictional retailer (Lakeshore
 # Outfitters), planned for about $1,000 of list-price usage over 30 days.
 #
 # Deploy:  Open in Databricks (see README.md) or `databricks bundle deploy` in this folder, then run START_HERE.
@@ -103,10 +103,5 @@ targets:
     # Default target, used by Open in Databricks. No host: it deploys to the workspace it's opened in. No mode: the
     # names are fixed, so a second deploy into the same workspace fails on the existing schema.
     default: true
-
-  fevm:
-    # Base deployment workspace for the workshop team
-    workspace:
-      host: https://fevm-for-startups-demos.cloud.databricks.com
-    variables:
-      catalog: for_startups_demos_catalog
+  # To pin a workspace and its catalog, add a target with `workspace.host` and `variables`: START_HERE, TEARDOWN and
+  # the terminal CLI pick the target whose host matches the workspace they run in.

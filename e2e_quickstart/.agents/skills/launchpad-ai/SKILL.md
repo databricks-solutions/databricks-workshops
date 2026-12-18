@@ -1,6 +1,6 @@
 ---
 name: launchpad-ai
-description: AI on Databricks Launchpad — AI Functions (ai_classify, ai_analyze_sentiment, ai_extract, ai_query, ai_forecast) on Lakeshore tickets and sales, Foundation Model APIs through Unity Gateway, AI Playground, MLflow tracking and tracing, and the M16a model serving mission. Use for "AI Functions", "LLM", "ai_query", "classify tickets", "forecast", "MLflow", "model serving", "Foundation Model APIs", "compare models".
+description: AI in the Databricks End-to-End Quickstart — AI Functions (ai_classify, ai_analyze_sentiment, ai_extract, ai_query, ai_forecast) on Lakeshore tickets and sales, Foundation Model APIs through Unity Gateway, AI Playground, MLflow tracking and tracing, and the M16a model serving mission. Use for "AI Functions", "LLM", "ai_query", "classify tickets", "forecast", "MLflow", "model serving", "Foundation Model APIs", "compare models".
 ---
 
 # AI on Launchpad

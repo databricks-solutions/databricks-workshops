@@ -1,4 +1,4 @@
-# Launchpad missions — your 30-day journey
+# Databricks End-to-End Quickstart missions — your 30-day journey
 
 Each mission takes 15–60 minutes. ★ = you build something with **Genie Code** using a validated prompt from
 [prompts/missions.md](../prompts/missions.md) and the `launchpad-*` skills. Every mission has a **checkpoint**. The daily job

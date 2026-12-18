@@ -6,7 +6,7 @@ resources:
     launch:
       name: launchpad-01-launch
       description: >-
-        One-time launch of Databricks Launchpad, after the deploy (whose setup run built today's data and the
+        One-time launch of the Databricks End-to-End Quickstart, after the deploy (whose setup run built today's data and the
         Genie Agent): preflight → bootstrap → 90-day synthetic history → pipeline full refresh → Lakebase +
         provisioning (metric view, masks, grants incl. the app on the Genie Agent) → baseline
         Warehouse Fit benchmark → verification + launch card. The guided build (START_HERE, skill launchpad-start)

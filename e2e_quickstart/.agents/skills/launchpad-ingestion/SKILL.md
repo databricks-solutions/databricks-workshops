@@ -1,6 +1,6 @@
 ---
 name: launchpad-ingestion
-description: Explore and extend how data gets into Databricks Launchpad (Lakeshore Outfitters) — the landing volume, Auto Loader into bronze_* tables, _rescued_data and schema drift, Zerobus Ingest events from the Ops Console app, and the Lakebase → lakehouse export. Use for "ingestion", "landing files", "Auto Loader", "bronze", "schema drift", "rescued data", "Zerobus", "file arrival".
+description: Explore and extend how data gets into the Databricks End-to-End Quickstart (Lakeshore Outfitters) — the landing volume, Auto Loader into bronze_* tables, _rescued_data and schema drift, Zerobus Ingest events from the Ops Console app, and the Lakebase → lakehouse export. Use for "ingestion", "landing files", "Auto Loader", "bronze", "schema drift", "rescued data", "Zerobus", "file arrival".
 ---
 
 # Launchpad ingestion

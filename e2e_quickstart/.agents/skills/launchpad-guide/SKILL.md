@@ -1,6 +1,6 @@
 ---
 name: launchpad-guide
-description: Orientation for Databricks Launchpad (Lakeshore Outfitters demo) — where every asset lives, naming/tag conventions, cost rules and how to verify missions. Use first whenever the user mentions Launchpad, Lakeshore, missions, or asks what was deployed.
+description: Orientation for the Databricks End-to-End Quickstart (Lakeshore Outfitters demo) — where every asset lives, naming/tag conventions, cost rules and how to verify missions. Use first whenever the user mentions Launchpad, Lakeshore, missions, or asks what was deployed.
 ---
 
 # Launchpad guide
@@ -15,7 +15,7 @@ from launchpad import context; ctx = context.show()
 Below, `<catalog>`, `<schema>` and `ctx["…"]` mean the values it prints. If it says the quickstart isn't deployed
 yet, switch to the `launchpad-start` skill.
 
-Databricks Launchpad is a 30-day, ~$1,000 tour of the platform on a fictional omni-channel retailer,
+The Databricks End-to-End Quickstart is a 30-day, ~$1,000 tour of the platform on a fictional omni-channel retailer,
 **Lakeshore Outfitters** (web, app, 60 stores). Everything lives in schema `<catalog>.<schema>`.
 
 ## Where things are (this deployment)

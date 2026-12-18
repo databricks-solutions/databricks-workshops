@@ -1,6 +1,6 @@
 # Bring your own data (BYOD)
 
-Launchpad runs on synthetic data by default. BYOD switches it to **your** data without changing the pipeline,
+The Quickstart runs on synthetic data by default. BYOD switches it to **your** data without changing the pipeline,
 dashboards, Genie Agent or app: you map your tables onto the Launchpad **data contract**, a validator proves the
 mapping, and an export writes your data into the landing volume in the contract format. The same Lakeflow
 pipeline (with its expectations and AI Functions) then builds bronze → silver → gold from your data.

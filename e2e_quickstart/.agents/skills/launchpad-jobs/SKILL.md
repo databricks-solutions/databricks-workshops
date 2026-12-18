@@ -1,6 +1,6 @@
 ---
 name: launchpad-jobs
-description: Run, troubleshoot and extend the Databricks Launchpad Lakeflow Jobs — run the daily job with a scenario (outage, revenue_dip, dq_spike, sentiment_spike), Diagnose Error and Repair run, run a subset of tasks, add a task or a new job safely (triggers, Genie Code task). Use for "job", "run now", "repair", "Diagnose Error", "orchestration", "trigger", "scenario", "schedule".
+description: Run, troubleshoot and extend the Databricks End-to-End Quickstart's Lakeflow Jobs — run the daily job with a scenario (outage, revenue_dip, dq_spike, sentiment_spike), Diagnose Error and Repair run, run a subset of tasks, add a task or a new job safely (triggers, Genie Code task). Use for "job", "run now", "repair", "Diagnose Error", "orchestration", "trigger", "scenario", "schedule".
 ---
 
 # Launchpad jobs

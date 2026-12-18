@@ -1,12 +1,12 @@
-# Genie Code prompts for the Launchpad quickstart
+# Genie Code prompts for the Databricks End-to-End Quickstart
 
-Launchpad is meant to be driven from **Genie Code**. Every prompt in this folder is written to be pasted into Genie
+The Quickstart is meant to be driven from **Genie Code**. Every prompt in this folder is written to be pasted into Genie
 Code as is: it states the goal, and the `launchpad-*` skill it mentions carries the exact steps, SQL and guardrails,
 so the result is predictable even though Genie Code's wording varies from run to run.
 
 | Tier | Where | What it's for |
 |---|---|---|
-| **Start** | [start.md](start.md) | The guided setup: Genie Code builds Launchpad with you, one chapter at a time (Ch1 Land the data → Ch5 Optimize and verify) |
+| **Start** | [start.md](start.md) | The guided setup: Genie Code builds the Quickstart with you, one chapter at a time (Ch1 Land the data → Ch5 Optimize and verify) |
 | **Missions** | [missions.md](missions.md) | The 30-day journey, M0–M17, one prompt per mission and a checkpoint for each ([../docs/MISSIONS.md](../docs/MISSIONS.md)) |
 | **Explore** | [explore/](#explore-index) | 98 further-exploration prompts in 14 areas, choose your own adventure: go deeper wherever you like |
 

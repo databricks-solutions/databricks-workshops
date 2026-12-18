@@ -1,6 +1,6 @@
 # Databricks notebook source
 # MAGIC %md
-# MAGIC # 🧹 Databricks Launchpad — TEARDOWN
+# MAGIC # 🧹 Databricks End-to-End Quickstart — TEARDOWN
 # MAGIC
 # MAGIC Deletes **everything** Launchpad created: the app, jobs, pipeline, warehouses, dashboards, alerts, Genie Agent,
 # MAGIC Lakebase project (permanently), synced tables, optional endpoints, the schema `e2e_quickstart_launchpad` (all tables
@@ -36,7 +36,7 @@ from launchpad import api, deployer, launcher, log, naming, state
 from launchpad.config import LaunchpadConfig
 w = api.client()
 me = api.current_user(w)
-# The bundle target for this workspace: `fevm` in the workshop team's workspace, otherwise the default `dev`.
+# The bundle target for this workspace: the one whose workspace.host matches, otherwise the default `dev`.
 targets = deployer.bundle_targets(REPO)
 TARGET = deployer.target_for_host(targets, w.config.host)
 TARGET_VARIABLES = deployer.target_variables(targets, TARGET)

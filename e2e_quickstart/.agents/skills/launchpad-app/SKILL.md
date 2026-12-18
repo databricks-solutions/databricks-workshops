@@ -1,6 +1,6 @@
 ---
 name: launchpad-app
-description: Use, explain and safely extend the Databricks Launchpad Ops Console (a Databricks App, FastAPI + React) — Mission Control, embedded dashboard, Latency Race (Lakebase vs Lakehouse//RT vs Serverless SQL), Live Orders, Ask AI, Warehouse Fit — plus its logs, resources, permissions, sleep/start and cost. Use for "app", "Ops Console", "Databricks Apps", "latency race", "live orders", "app logs", "start the app".
+description: Use, explain and safely extend the Databricks End-to-End Quickstart's Ops Console (a Databricks App, FastAPI + React) — Mission Control, embedded dashboard, Latency Race (Lakebase vs Lakehouse//RT vs Serverless SQL), Live Orders, Ask AI, Warehouse Fit — plus its logs, resources, permissions, sleep/start and cost. Use for "app", "Ops Console", "Databricks Apps", "latency race", "live orders", "app logs", "start the app".
 ---
 
 # Launchpad Ops Console (Databricks App)

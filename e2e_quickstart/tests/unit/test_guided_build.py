@@ -276,15 +276,16 @@ def test_set_chapter_keeps_earlier_fields():
 
 
 def test_terminal_cli_picks_the_bundle_target_by_workspace_host(monkeypatch):
-    """`launchpad deploy/destroy` from a terminal must use the same target as START_HERE: `fevm` in the workshop
-    team's workspace (so it manages that deployment, not a second copy), `dev` everywhere else."""
+    """`launchpad deploy/destroy` from a terminal must use the same target as START_HERE: a target whose host matches
+    the workspace (so it manages that deployment, not a second copy), `dev` everywhere else."""
     from types import SimpleNamespace
 
     from launchpad import cli, deployer
 
-    targets = deployer.bundle_targets(str(cli.REPO_ROOT))
-    team_host = targets["fevm"]["workspace"]["host"]
-    for host, expected in ((team_host, "fevm"), (team_host.rstrip("/") + "/", "fevm"),
+    team_host = "https://team-workspace.cloud.databricks.com"
+    targets = {"dev": {"default": True}, "team": {"workspace": {"host": team_host}}}
+    monkeypatch.setattr(deployer, "bundle_targets", lambda root: targets)
+    for host, expected in ((team_host, "team"), (team_host + "/", "team"),
                            ("https://some-trial-workspace.cloud.databricks.com", "dev")):
         monkeypatch.setattr(cli.api, "client", lambda profile, h=host: SimpleNamespace(config=SimpleNamespace(host=h)))
         assert cli._target("any") == expected, host

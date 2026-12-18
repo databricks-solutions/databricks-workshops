@@ -1,4 +1,4 @@
-# Launchpad Contracts (normative)
+# Databricks End-to-End Quickstart: contracts (normative)
 
 Every component MUST follow this file. If you need to change a contract, change it here first.
 

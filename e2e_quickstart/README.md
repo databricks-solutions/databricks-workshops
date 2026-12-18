@@ -1,10 +1,13 @@
-# 🚀 Databricks Launchpad: an end-to-end platform quickstart
+# 🚀 Databricks End-to-End Quickstart
 
 **A self-guided, 30-day tour of the Databricks Data Intelligence Platform for about $1,000 of usage, with Genie Code
 as your guide.** You open Genie Code, paste one prompt, and it deploys a complete, working platform for a fictional
 retailer, *Lakeshore Outfitters* (web, mobile app and 60 stores), building it with you in five chapters and showing
 you each layer as it appears. Then you explore it mission by mission, building parts of it yourself with Genie Code,
 and go deeper wherever you like with further-exploration prompts. When you're done, one notebook removes everything.
+
+Its resources, Genie Code skills (`@launchpad-…`) and Python package use the short name **Launchpad**
+(`launchpad`), so that's the name you'll see in the workspace.
 
 An **Open in Databricks** button will appear here once this workshop is merged and its link is published. Until then,
 [run it from a Git folder](#run-the-workshop).
@@ -95,7 +98,7 @@ so the result is the same every time.
 3. **Start.** Open **`e2e_quickstart/START_HERE`**, open Genie Code in it (Agent mode) and paste:
 
    ```
-   @launchpad-start Get me started with the Databricks Launchpad quickstart in this workspace.
+   @launchpad-start Get me started with the Databricks End-to-End Quickstart in this workspace.
    ```
 
    Genie Code checks your workspace, helps you pick a catalog, deploys (about 10–15 minutes, including a setup job
@@ -118,8 +121,8 @@ so the result is the same every time.
 **Without Genie Code:** open START_HERE, check the widgets at the top (catalog, email, budget; the defaults usually
 work) and click **Run all**. It runs the same cells in order and takes about **50 minutes**.
 
-In the workshop team's workspace, START_HERE and TEARDOWN pick the `fevm` target automatically; everywhere else they
-use the default `dev` target.
+START_HERE, TEARDOWN and the terminal CLI use the bundle target whose `workspace.host` matches the workspace (add one to
+`databricks.yml` to pin a workspace and its catalog); everywhere else they use the default `dev` target.
 
 ## Go further
 

@@ -1,6 +1,6 @@
 # Databricks notebook source
 # MAGIC %md
-# MAGIC # 🚀 Databricks Launchpad — START HERE
+# MAGIC # 🚀 Databricks End-to-End Quickstart — START HERE
 # MAGIC
 # MAGIC **A 30-day, ~$1,000 guided tour of the Databricks Data Intelligence Platform**, built on a fictional omni-channel
 # MAGIC retailer, *Lakeshore Outfitters*. This notebook deploys the workshop (or confirms the deployment if you used
@@ -25,7 +25,7 @@
 # MAGIC 1. Once: Genie Code → **Customizations** → **Skills** → **New** → **Add from workspace folder** → pick this Git
 # MAGIC    folder's `e2e_quickstart/.agents/skills`. The skills load straight from the folder; nothing is installed.
 # MAGIC 2. Open Genie Code in this notebook (Agent mode) and paste the start prompt from `prompts/start.md`:
-# MAGIC    `@launchpad-start Get me started with the Databricks Launchpad quickstart in this workspace.`
+# MAGIC    `@launchpad-start Get me started with the Databricks End-to-End Quickstart in this workspace.`
 # MAGIC 3. Come back any time with `@launchpad-start continue`.
 # MAGIC
 # MAGIC **B · Run all.** Check the widgets at the top (the defaults usually work), then **Run all**: about **50 minutes**,
@@ -67,7 +67,7 @@ from launchpad import api, deployer, launcher, log, naming, state
 from launchpad.config import LaunchpadConfig
 w = api.client()
 me = api.current_user(w)
-# The bundle target for this workspace: `fevm` in the workshop team's workspace, otherwise the default `dev`.
+# The bundle target for this workspace: the one whose workspace.host matches, otherwise the default `dev`.
 targets = deployer.bundle_targets(REPO)
 TARGET = deployer.target_for_host(targets, w.config.host)
 TARGET_VARIABLES = deployer.target_variables(targets, TARGET)

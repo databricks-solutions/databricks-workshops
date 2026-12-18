@@ -1,5 +1,5 @@
 {
-  "description": "Ask about Lakeshore Outfitters sales, stores, products, customers, the digital funnel and customer support. Revenue is net revenue. Time windows are relative to the latest data date. Built by Databricks Launchpad.",
+  "description": "Ask about Lakeshore Outfitters sales, stores, products, customers, the digital funnel and customer support. Revenue is net revenue. Time windows are relative to the latest data date. Built by the Databricks End-to-End Quickstart.",
   "tables": [
     {
       "identifier": "{catalog}.{schema}.mv_lakeshore_sales",

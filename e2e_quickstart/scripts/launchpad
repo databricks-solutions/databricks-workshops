@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Databricks Launchpad CLI wrapper. Requires: uv (https://docs.astral.sh/uv/) and the Databricks CLI >= 1.30.
+# Databricks End-to-End Quickstart CLI wrapper (`launchpad`). Requires: uv (https://docs.astral.sh/uv/) and the Databricks CLI >= 1.30.
 #   ./scripts/launchpad deploy  -p <profile> --catalog <catalog> --email <you@company.com>
 #   ./scripts/launchpad destroy -p <profile> --catalog <catalog>
 set -euo pipefail

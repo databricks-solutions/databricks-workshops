@@ -1,4 +1,4 @@
-# Databricks Launchpad — Design Document
+# Databricks End-to-End Quickstart — Design Document
 
 > Design doc for builders: how the workshop is put together. To run it, start with `README.md` and `docs/MISSIONS.md`.
 

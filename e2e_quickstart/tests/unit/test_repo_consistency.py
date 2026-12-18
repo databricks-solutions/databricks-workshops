@@ -60,12 +60,15 @@ def test_root_notebooks_match_their_generator():
 
 def test_bundle_target_follows_the_workspace_host():
     from launchpad import deployer
-    targets = yaml.safe_load((REPO / "databricks.yml").read_text())["targets"]
-    assert deployer.bundle_targets(str(REPO)) == targets
-    assert deployer.target_for_host(targets, "https://fevm-for-startups-demos.cloud.databricks.com/") == "fevm"
+    shipped = yaml.safe_load((REPO / "databricks.yml").read_text())["targets"]
+    assert deployer.bundle_targets(str(REPO)) == shipped
+    assert list(shipped) == ["dev"], "the public bundle ships only the default target (no workspace-specific hosts)"
+    targets = {**shipped, "team": {"workspace": {"host": "https://team-workspace.cloud.databricks.com"},
+                                   "variables": {"catalog": "team_catalog"}}}
+    assert deployer.target_for_host(targets, "https://team-workspace.cloud.databricks.com/") == "team"
     assert deployer.target_for_host(targets, "https://adb-123.azuredatabricks.net") == "dev"
     assert deployer.target_for_host(targets, None) == "dev"
-    assert deployer.target_variables(targets, "fevm") == {"catalog": "for_startups_demos_catalog"}
+    assert deployer.target_variables(targets, "team") == {"catalog": "team_catalog"}
     assert deployer.target_variables(targets, "dev") == {}
 
 

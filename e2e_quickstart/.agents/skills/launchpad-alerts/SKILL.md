@@ -1,6 +1,6 @@
 ---
 name: launchpad-alerts
-description: Work with the Databricks Launchpad SQL alerts (SQL Alerts V2) — revenue drop, sentiment spike, data quality and spend 50/80/100% — trigger them with daily-job scenarios, explain why they fired, turn on Genie Code analysis on alert fire (Beta), and add a new Launchpad alert safely. Use for "alert", "notification", "why did revenue drop", "threshold", "anomaly alert".
+description: Work with the Databricks End-to-End Quickstart's SQL alerts (SQL Alerts V2) — revenue drop, sentiment spike, data quality and spend 50/80/100% — trigger them with daily-job scenarios, explain why they fired, turn on Genie Code analysis on alert fire (Beta), and add a new Launchpad alert safely. Use for "alert", "notification", "why did revenue drop", "threshold", "anomaly alert".
 ---
 
 # Launchpad alerts

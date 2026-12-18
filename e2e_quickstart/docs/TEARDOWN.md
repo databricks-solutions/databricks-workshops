@@ -1,4 +1,4 @@
-# Tearing down Launchpad
+# Tearing down the Databricks End-to-End Quickstart
 
 Open the **TEARDOWN** notebook (or run `./scripts/launchpad destroy -p <profile>`). The first pass is a dry run, so it
 only shows what would be removed until you type the confirmation phrase.
