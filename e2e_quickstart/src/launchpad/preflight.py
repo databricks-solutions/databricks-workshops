@@ -161,7 +161,8 @@ def check_catalog(c: Ctx) -> Result:
         cat = c.w.catalogs.get(c.cfg.catalog)
     except Exception:
         return _r("catalog", FAIL, f"catalog {c.cfg.catalog} not found",
-                  "Create a catalog with a real storage root (not UC Default Storage) and pass catalog=...")
+                  "Create a catalog with a real storage root (not UC Default Storage) and set catalog on the "
+                  "dev target in databricks.yml (README.md, \"Deploy in an existing workspace\")")
     try:
         eff = c.w.grants.get_effective(securable_type="catalog", full_name=c.cfg.catalog,
                                        principal=c.me)
@@ -189,7 +190,8 @@ def check_storage(c: Ctx) -> Result:
                   "Lakehouse//RT may not read Default Storage tables: use a catalog with its own storage root")
     if "default" in str(root).lower():
         return _r("catalog_storage", FAIL, f"catalog storage is default: {root}",
-                  "Lakehouse//RT may not read default-storage tables; pick a catalog with a real storage root")
+                  "Lakehouse//RT may not read default-storage tables; pick a catalog with a real storage root and "
+                  "set it on the dev target in databricks.yml (README.md, \"Deploy in an existing workspace\")")
     return _r("catalog_storage", PASS, f"storage root {root}")
 
 

@@ -125,6 +125,10 @@ notebook removes everything.
 > workspace admin (recommended), **Lakehouse//RT** (an admin turns it on under **Previews**), a
 > catalog on your own cloud storage (Lakehouse//RT can't read Default Storage), and
 > **all 12 previews** in README.md's "Previews to turn on" list, turned on before you start (preflight checks them).
+
+> **Existing workspace?** Open in Databricks deploys right away with the settings in `databricks.yml`. Set your
+> catalog (and anything else you change) on its `dev` target, then deploy again from the **Deployments** panel or
+> here. The widgets below start from those values. See "Deploy in an existing workspace" in README.md.
 """),
     md("### 1 · Install the Quickstart library"),
     magic(PIP),
@@ -132,12 +136,19 @@ notebook removes everything.
     md("### 2 · Settings  *(change the widgets at the top, then re-run from here)*"),
     code(SETUP + '''
 
-dbutils.widgets.text("catalog", str(TARGET_VARIABLES.get("catalog") or "workspace"), "1 · Catalog")
-dbutils.widgets.text("notification_email", me, "2 · Email for alerts")
-dbutils.widgets.text("budget_usd", "1000", "3 · Spend limit (USD)")
-dbutils.widgets.dropdown("timezone", "UTC", ["UTC", "America/Los_Angeles", "America/Denver", "America/Chicago",
-    "America/New_York", "America/Sao_Paulo", "Europe/London", "Europe/Berlin", "Asia/Kolkata", "Asia/Singapore",
-    "Asia/Tokyo", "Australia/Sydney"], "4 · Time zone")
+def _from_target(name, fallback):
+    """The value the bundle target sets for this variable (README.md, "Deploy in an existing workspace")."""
+    v = TARGET_VARIABLES.get(name)
+    return str(v) if v not in (None, "") and "${" not in str(v) else fallback
+
+dbutils.widgets.text("catalog", _from_target("catalog", "workspace"), "1 · Catalog")
+dbutils.widgets.text("notification_email", _from_target("notification_email", me), "2 · Email for alerts")
+dbutils.widgets.text("budget_usd", _from_target("budget_usd", "1000"), "3 · Spend limit (USD)")
+TIMEZONES = ["UTC", "America/Los_Angeles", "America/Denver", "America/Chicago", "America/New_York",
+             "America/Sao_Paulo", "Europe/London", "Europe/Berlin", "Asia/Kolkata", "Asia/Singapore", "Asia/Tokyo",
+             "Australia/Sydney"]
+_tz = _from_target("timezone", "UTC")
+dbutils.widgets.dropdown("timezone", _tz, TIMEZONES + ([_tz] if _tz not in TIMEZONES else []), "4 · Time zone")
 dbutils.widgets.dropdown("data_mode", "synthetic", ["synthetic", "byod"], "5 · Data (advanced)")
 dbutils.widgets.dropdown("relaunch", "no", ["no", "yes"], "6 · Re-run chapters already done")
 dbutils.widgets.dropdown("overwrite_dashboards", "no", ["no", "yes"], "7 · Overwrite my dashboard edits")

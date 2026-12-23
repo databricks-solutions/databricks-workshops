@@ -19,7 +19,8 @@ variables:
     description: >-
       Existing Unity Catalog catalog for the workshop's schema. Defaults to `workspace`, the Free Edition catalog.
       Lakehouse//RT can't read tables on Default Storage, so for the RT comparison use a catalog on your own cloud
-      storage. See "Use your own catalog" in README.md.
+      storage. In an existing workspace, set it on the dev target below (README.md, "Deploy in an existing
+      workspace").
     default: workspace
   demo_id:
     description: Value of the `launchpad` tag on every resource; FinOps attributes spend by it ([a-z0-9_-], ≤ 20 chars).
@@ -104,5 +105,10 @@ targets:
     # Default target, used by Open in Databricks. No host: it deploys to the workspace it's opened in. No mode: the
     # names are fixed, so a second deploy into the same workspace fails on the existing schema.
     default: true
+    # In an existing workspace, set what you change here, for example (README.md, "Deploy in an existing
+    # workspace"). Open in Databricks, the Deployments panel, START_HERE and TEARDOWN all read these:
+    # variables:
+    #   catalog: <your_catalog>
+    #   notification_email: <you@company.com>
   # To pin a workspace and its catalog, add a target with `workspace.host` and `variables`: START_HERE, TEARDOWN and
   # the terminal CLI pick the target whose host matches the workspace they run in.
