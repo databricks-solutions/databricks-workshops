@@ -41,7 +41,9 @@ cell: if `cfg` isn't defined, run them first (cell 1 restarts Python, so run Ste
    notebook; then re-run cell 2.
    - **1 · Catalog**: must have its own cloud storage, because Lakehouse//RT can't read Unity Catalog Default
      Storage. `DESCRIBE CATALOG EXTENDED <name>` shows the storage root; a catalog on Default Storage won't do. The
-     default `workspace` catalog often is Default Storage. They need `USE CATALOG` and `CREATE SCHEMA` on it.
+     default `workspace` catalog often is Default Storage. They need `USE CATALOG` and `CREATE SCHEMA` on it. So
+     the Deployments panel, a later redeploy and TEARDOWN use it too, suggest they also set it on the `dev` target
+     in `<quickstart>/databricks.yml` (README "Deploy in an existing workspace"); the widget then starts from it.
    - **2 · Email** for alerts and job failures (default: them), **3 · Spend limit** (default 1000 USD).
    - **Previews:** ask them to turn on **all 12** previews in `<quickstart>/README.md` → "Previews to turn on" now,
      under **Previews** (a workspace admin), not later when a prompt needs one.

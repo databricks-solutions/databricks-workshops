@@ -1,5 +1,7 @@
 # 🚀 Databricks End-to-End Quickstart
 
+[![Open in Databricks](https://www.databricks.com/open-in-databricks.png)](https://login.databricks.com/signin?destination_url=%2Fopen%3Fp%3DeyJhY3Rpb24iOiJpbXBvcnRkYWIiLCJwYXlsb2FkIjp7ImdpdFVybCI6Imh0dHBzOi8vZ2l0aHViLmNvbS9kYXRhYnJpY2tzLXNvbHV0aW9ucy9kYXRhYnJpY2tzLXdvcmtzaG9wcyIsInN1YmRpciI6ImUyZV9xdWlja3N0YXJ0In19&utm_source=growwithdatabricks&utm_medium=dab&utm_campaign=e2e_quickstart&utm_content=readme)
+
 **A self-guided, 30-day tour of the Databricks Data Intelligence Platform, with Genie Code as your guide.** You open
 Genie Code, paste one prompt, and it deploys a complete, working platform for a fictional retailer, *Lakeshore
 Outfitters* (web, mobile app and 60 stores), building it with you in five chapters and showing you each layer as it
@@ -15,7 +17,9 @@ you like with further-exploration prompts. When you're done, one notebook remove
 In the workspace, resources show as **Quickstart …**. The job and pipeline names, the Genie Code skills
 (`@launchpad-…`), the schema and the Python package use the technical short name `launchpad`.
 
-Run it from a [Git folder](#run-the-workshop).
+Click **Open in Databricks** above, or start from a [Git folder](#run-the-workshop). The button deploys right away
+with the bundle's default settings; in an existing workspace, see
+[Deploy in an existing workspace](#deploy-in-an-existing-workspace).
 
 | Area | What you'll see working |
 |---|---|
@@ -94,7 +98,10 @@ Genie Code is the front door: it runs the cells of the **START_HERE** notebook f
 and explains what each one built. The repo's Genie Code skills (`.agents/skills/launchpad-*`) carry the exact steps,
 so the result is the same every time.
 
-1. **Get the files.** **Workspace → Create → Git folder** with `https://github.com/databricks-solutions/databricks-workshops`.
+1. **Get the files.** Click **Open in Databricks** at the top of this page, or **Workspace → Create → Git folder**
+   with `https://github.com/databricks-solutions/databricks-workshops`. The button also deploys, with the settings
+   in `databricks.yml`: in an existing workspace, see
+   [Deploy in an existing workspace](#deploy-in-an-existing-workspace).
 2. **Add the skills to Genie Code (once).** Genie Code → **Customizations** → **Skills** → **New** → **Add from
    workspace folder** → select `<your Git folder>/e2e_quickstart/.agents/skills`. The skills load straight from the
    folder: nothing is installed or copied, and a `git pull` updates them.
@@ -134,6 +141,49 @@ warehousing, Lakehouse//RT, dashboards, the Genie Agent, alerts, Lakebase, apps,
 data), at three levels, each with what it creates and what it costs. Or ask Genie Code
 `@launchpad-explore What should I try next?` and it suggests a few, based on what you've done so far.
 
+## Deploy in an existing workspace
+
+**Open in Databricks** clones this repository into a Git folder and deploys the bundle right away, with the settings
+in `e2e_quickstart/databricks.yml`. Those defaults suit a new trial. In an existing workspace, change the ones below
+before you deploy. If you already clicked the button and the deploy stopped at preflight (most often on the catalog)
+or used the wrong catalog, change them now and deploy again.
+
+1. **Open the bundle file.** In the Git folder (the button creates `databricks-solutions-databricks-workshops` in your
+   home folder), open `e2e_quickstart/databricks.yml`.
+2. **Set what you change on the `dev` target.** Add a `variables` block under `targets:` → `dev:`, with only the
+   settings you change:
+
+   ```yaml
+   targets:
+     dev:
+       default: true
+       variables:
+         catalog: <your_catalog>
+         notification_email: <you@company.com>
+   ```
+
+   Set them here rather than in a variable's `default`: the **Deployments** panel, START_HERE and TEARDOWN all read
+   the `dev` target, and START_HERE's widgets start from these values.
+3. **Deploy.** Click the **Deployments** icon, then **Deploy**, or run START_HERE. If the quickstart is already
+   deployed in that catalog, START_HERE skips the deploy (widget **8** deploys again). If an earlier deploy used
+   another catalog, the next deploy moves the quickstart to the new one.
+
+Keep these edits as a local change in your Git folder; don't commit them. Opening the button again reuses the Git
+folder without pulling, so it deploys with your settings.
+
+| Variable | Change it when |
+|---|---|
+| `catalog` | Almost always. It must exist, you need `USE CATALOG` and `CREATE SCHEMA` on it, and for Lakehouse//RT it must be on your own cloud storage, not Default Storage. See [Use your own catalog](#use-your-own-catalog). |
+| `notification_email` | Alerts, job failures and cost-guard emails should go to someone other than the person who deploys. |
+| `budget_usd` | You want a spend limit other than $1,000. |
+| `timezone` | The daily heartbeat (06:00) and the evening cost guard (22:00) should follow your time zone rather than UTC. |
+| `schedule_pause_status` | You're only trying it out: `PAUSED` stops the daily heartbeat and the evening cost guard from running on their schedules. The 30-day journey needs them on. |
+| `chat_model`, `fast_model` | Your region doesn't serve Claude Sonnet 5.5 and Haiku 5.5: use pay-per-token endpoints listed under **Serving**. |
+
+The workspace also needs what [Requirements](#requirements) lists, including the previews a workspace admin turns
+on. Preflight checks all of it. A workspace holds one copy of the quickstart: if someone has already deployed it
+there, the deploy fails with `SCHEMA_ALREADY_EXISTS` (see [Names and safety](#names-and-safety)).
+
 ## Use your own catalog
 
 The deploy needs an existing Unity Catalog catalog in which you have `USE CATALOG` and `CREATE SCHEMA`. It uses
@@ -143,15 +193,19 @@ Storage).
 1. **Choose a catalog.** To find your workspace's default catalog, run `SELECT current_catalog()` in the SQL editor.
    To make a new one, open **Catalog**, click **+**, then **Create a catalog**. Creating a catalog needs the
    `CREATE CATALOG` privilege, and some workspaces also ask for a storage location.
-2. **Point the workshop at it.** In START_HERE, put the catalog in widget **1 · Catalog** and re-run from step 2.
-   To deploy from the bundle editor instead, open `e2e_quickstart/databricks.yml` and replace `workspace` in the
-   `catalog` variable's `default`:
+2. **Point the workshop at it.** Set `catalog` on the `dev` target of `e2e_quickstart/databricks.yml`, as in
+   [Deploy in an existing workspace](#deploy-in-an-existing-workspace):
 
    ```yaml
-   variables:
-     catalog:
-       default: <your_catalog>
+   targets:
+     dev:
+       default: true
+       variables:
+         catalog: <your_catalog>
    ```
+
+   START_HERE's widget **1 · Catalog** and TEARDOWN's then start from it. To try a catalog for one START_HERE run
+   only, type it in widget **1** and re-run from step 2.
 
 3. **Deploy again.** Re-run START_HERE, or click the **Deployments** icon, then **Deploy**.
 
@@ -294,12 +348,12 @@ tests/                                 unit tests (no workspace) and an end-to-e
 
 | Symptom | Fix |
 |---|---|
-| START_HERE can't download the Databricks CLI | Your workspace blocks outbound internet from serverless. Open `databricks.yml`, click the **Deployments** icon, set the `catalog` variable, deploy, then run START_HERE again: step 4 sees the deployment and skips to the chapters. |
+| START_HERE can't download the Databricks CLI | Your workspace blocks outbound internet from serverless. Set `catalog` on the `dev` target of `databricks.yml` ([Deploy in an existing workspace](#deploy-in-an-existing-workspace)), click the **Deployments** icon and **Deploy**, then run START_HERE again: step 4 sees the deployment and skips to the chapters. |
 | Preflight: *catalog uses Default Storage* | Pick (or create) a catalog with its own storage root: see [Use your own catalog](#use-your-own-catalog). |
 | Preflight: *Lakehouse RT preview is off* | A workspace admin turns on **Lakehouse RT** under **Previews**. If it isn't on the Previews page, check that Lakehouse//RT is available in your workspace's region. |
 | `SCHEMA_ALREADY_EXISTS` at deploy | The workshop is already deployed in this workspace, maybe by someone else. Use that copy, or ask whoever deployed it to run TEARDOWN. Nothing was created. |
 | The app says it's stopped | With lean pace it sleeps after 30 idle minutes to save money: Compute → Apps → `e2e-quickstart-ops` → **Start**. With steady pace the next hourly pulse starts it again. |
-| The deploy fails at the setup job (`job_runs.setup_run`) | The deploy-time setup job failed, most often its preflight (the run says what to fix). Open the run link in the deploy output, fix it, and deploy again: the setup runs again on the next deploy. |
+| The deploy fails at the setup job (`job_runs.setup_run`) | The deploy-time setup job failed, most often its preflight (the run says what to fix). Open the run link in the deploy output, fix it, and deploy again: the setup runs again on the next deploy. After **Open in Databricks** it's usually the default catalog `workspace`: see [Deploy in an existing workspace](#deploy-in-an-existing-workspace). |
 | Something failed in a chapter (or the launch job) | Open the job run link the cell printed → the failed task → **Diagnose Error**. Fix it, then click **Repair run**, or run the chapter's cell again. Every task is idempotent. Or ask `@launchpad-start Chapter 2 failed. Find out why, fix it and resume.` |
 | *Another run of the launch job is in progress* | Someone ran the whole launch job (or a chapter in another tab). Wait for it to finish, then run the cell again. |
 | Genie Code doesn't list the `launchpad-*` skills | Add the folder: Customizations → Skills → New → Add from workspace folder → `<your Git folder>/e2e_quickstart/.agents/skills` (the parent folder of the skill folders, not one skill's folder). |
