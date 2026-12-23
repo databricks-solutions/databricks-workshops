@@ -1,0 +1,548 @@
+{
+  "description": "Ask about Lakeshore Outfitters sales, stores, products, customers, the digital funnel and customer support. Revenue is net revenue. Time windows are relative to the latest data date. Built by the Databricks End-to-End Quickstart.",
+  "tables": [
+    {
+      "identifier": "{catalog}.{schema}.mv_lakeshore_sales",
+      "description": "Governed sales metric view at order-line grain (cancelled orders excluded). Use this for any revenue, units, orders, average order value or margin question. Measures must be called with MEASURE(), for example MEASURE(`Revenue`), MEASURE(`Units`), MEASURE(`Orders`), MEASURE(`AOV`), MEASURE(`Margin`) and MEASURE(`Margin %`). Group by dimensions such as `Channel`, `Region`, `Category`, `Store` or `Order Month`.",
+      "columns": [
+        {
+          "name": "Order Date",
+          "description": "Calendar date the order was placed (UTC).",
+          "synonyms": [
+            "date",
+            "day",
+            "sales date",
+            "order day"
+          ]
+        },
+        {
+          "name": "Order Month",
+          "description": "First day of the month the order was placed in (UTC). Use it for monthly trends and 'last month' filters.",
+          "synonyms": [
+            "month",
+            "monthly"
+          ]
+        },
+        {
+          "name": "Channel",
+          "description": "Sales channel: web, app or store.",
+          "synonyms": [
+            "sales channel",
+            "channel type"
+          ],
+          "entity_matching": true
+        },
+        {
+          "name": "Region",
+          "description": "Customer region: West, Mountain, Midwest, South or Northeast.",
+          "synonyms": [
+            "territory",
+            "geography"
+          ],
+          "entity_matching": true
+        },
+        {
+          "name": "Segment",
+          "description": "Customer segment: Outdoor Enthusiast, Weekend Explorer, Urban Commuter, Bargain Hunter or Premium Adventurer.",
+          "entity_matching": true
+        },
+        {
+          "name": "Loyalty Tier",
+          "description": "Customer loyalty tier: none, silver, gold or platinum.",
+          "synonyms": [
+            "tier",
+            "loyalty"
+          ],
+          "entity_matching": true
+        },
+        {
+          "name": "Category",
+          "description": "Product category, for example Camping, Hiking, Climbing, Footwear or Apparel.",
+          "synonyms": [
+            "product category",
+            "department"
+          ],
+          "entity_matching": true
+        },
+        {
+          "name": "Brand",
+          "description": "Product brand.",
+          "entity_matching": true
+        },
+        {
+          "name": "Store",
+          "description": "Store name. The online store is named Online.",
+          "synonyms": [
+            "shop",
+            "location",
+            "store name"
+          ],
+          "entity_matching": true
+        }
+      ]
+    },
+    {
+      "identifier": "{catalog}.{schema}.gold_daily_sales",
+      "description": "Daily net revenue, units and gross margin by order date, channel, customer region and product category. Use it for daily trends and for region or category breakdowns of revenue. Do not add up the order count from this table: an order can contain several categories. Use mv_lakeshore_sales for order counts, AOV or margin %.",
+      "columns": [
+        {
+          "name": "order_date",
+          "description": "Calendar date the order was placed (UTC).",
+          "synonyms": [
+            "day",
+            "date",
+            "sales date"
+          ]
+        },
+        {
+          "name": "channel",
+          "description": "Sales channel: web, app or store.",
+          "synonyms": [
+            "sales channel"
+          ],
+          "entity_matching": true
+        },
+        {
+          "name": "region",
+          "description": "Customer region: West, Mountain, Midwest, South or Northeast.",
+          "entity_matching": true
+        },
+        {
+          "name": "category",
+          "description": "Product category.",
+          "entity_matching": true
+        },
+        {
+          "name": "units",
+          "description": "Units sold.",
+          "synonyms": [
+            "quantity",
+            "items sold"
+          ]
+        },
+        {
+          "name": "net_revenue",
+          "description": "Net revenue in USD: after line discounts, excluding cancelled orders.",
+          "synonyms": [
+            "revenue",
+            "sales",
+            "net sales"
+          ]
+        },
+        {
+          "name": "gross_margin",
+          "description": "net_revenue minus cost of goods sold, in USD.",
+          "synonyms": [
+            "margin",
+            "profit",
+            "gross profit"
+          ]
+        }
+      ]
+    },
+    {
+      "identifier": "{catalog}.{schema}.gold_store_daily",
+      "description": "Daily orders and net revenue per store. S000 is the online store and is not a physical store. Use it for store rankings and store growth questions.",
+      "columns": [
+        {
+          "name": "order_date",
+          "description": "Calendar date the order was placed (UTC)."
+        },
+        {
+          "name": "store_id",
+          "description": "Store identifier, for example S001. S000 is online.",
+          "synonyms": [
+            "store code"
+          ]
+        },
+        {
+          "name": "store_name",
+          "description": "Store name.",
+          "synonyms": [
+            "store",
+            "location"
+          ],
+          "entity_matching": true
+        },
+        {
+          "name": "store_type",
+          "description": "flagship, standard, outlet or online.",
+          "synonyms": [
+            "format"
+          ],
+          "entity_matching": true
+        },
+        {
+          "name": "region",
+          "description": "Store region (West, Mountain, Midwest, South, Northeast) or Online.",
+          "entity_matching": true
+        },
+        {
+          "name": "orders",
+          "description": "Distinct orders placed in the store that day. Do not sum across stores for a total order count; use mv_lakeshore_sales for that."
+        },
+        {
+          "name": "net_revenue",
+          "description": "Net revenue in USD for the store that day.",
+          "synonyms": [
+            "revenue",
+            "sales"
+          ]
+        }
+      ]
+    },
+    {
+      "identifier": "{catalog}.{schema}.gold_customer_360",
+      "description": "One row per customer with lifetime value, order history, support history, engagement and churn risk. Use it for any customer-level question. Email is masked and must not be revealed.",
+      "columns": [
+        {
+          "name": "customer_id",
+          "description": "Customer identifier, for example C0000001.",
+          "synonyms": [
+            "customer",
+            "customer number"
+          ]
+        },
+        {
+          "name": "segment",
+          "description": "Customer segment.",
+          "entity_matching": true
+        },
+        {
+          "name": "loyalty_tier",
+          "description": "none, silver, gold or platinum.",
+          "synonyms": [
+            "tier"
+          ],
+          "entity_matching": true
+        },
+        {
+          "name": "region",
+          "description": "Customer region.",
+          "entity_matching": true
+        },
+        {
+          "name": "orders_count",
+          "description": "Number of non-cancelled orders the customer has placed.",
+          "synonyms": [
+            "order count",
+            "orders"
+          ]
+        },
+        {
+          "name": "lifetime_value",
+          "description": "Total net revenue from the customer in USD (excludes cancelled orders).",
+          "synonyms": [
+            "LTV",
+            "CLV",
+            "customer value",
+            "lifetime spend"
+          ]
+        },
+        {
+          "name": "avg_order_value",
+          "description": "Average net order value for the customer in USD.",
+          "synonyms": [
+            "AOV"
+          ]
+        },
+        {
+          "name": "days_since_last_order",
+          "description": "Days between the latest order date and the day the table was refreshed.",
+          "synonyms": [
+            "recency"
+          ]
+        },
+        {
+          "name": "negative_tickets_90d",
+          "description": "Support tickets with negative AI sentiment in the last 90 days.",
+          "synonyms": [
+            "complaints"
+          ]
+        },
+        {
+          "name": "churn_risk",
+          "description": "low, medium or high. High means no order for 60+ days or 2+ negative tickets in 90 days. Medium means no order for 31 to 60 days.",
+          "synonyms": [
+            "churn",
+            "at risk",
+            "churn risk"
+          ],
+          "entity_matching": true
+        },
+        {
+          "name": "email_masked",
+          "description": "Masked email, for example jo***@example.com. Never try to reveal the full address."
+        }
+      ]
+    },
+    {
+      "identifier": "{catalog}.{schema}.gold_product_performance",
+      "description": "One row per product with 30-day units, revenue, views and purchases, plus the 90-day return rate. Use it for product ranking and product funnel questions.",
+      "columns": [
+        {
+          "name": "product_name",
+          "description": "Product name.",
+          "synonyms": [
+            "product",
+            "item"
+          ],
+          "entity_matching": true
+        },
+        {
+          "name": "category",
+          "description": "Product category.",
+          "entity_matching": true
+        },
+        {
+          "name": "brand",
+          "description": "Product brand.",
+          "entity_matching": true
+        },
+        {
+          "name": "units_30d",
+          "description": "Units sold in the last 30 days.",
+          "synonyms": [
+            "units sold",
+            "quantity"
+          ]
+        },
+        {
+          "name": "revenue_30d",
+          "description": "Net revenue in USD in the last 30 days.",
+          "synonyms": [
+            "sales",
+            "revenue"
+          ]
+        },
+        {
+          "name": "views_30d",
+          "description": "Product page views in the last 30 days."
+        },
+        {
+          "name": "purchases_30d",
+          "description": "Orders containing the product in the last 30 days."
+        },
+        {
+          "name": "view_to_purchase_rate",
+          "description": "purchases_30d divided by views_30d.",
+          "synonyms": [
+            "conversion",
+            "conversion rate"
+          ]
+        },
+        {
+          "name": "return_rate_90d",
+          "description": "Share of units returned over the last 90 days (0 to 1).",
+          "synonyms": [
+            "returns",
+            "return rate"
+          ]
+        }
+      ]
+    },
+    {
+      "identifier": "{catalog}.{schema}.gold_funnel_daily",
+      "description": "Daily digital funnel by sales channel (web or app) and device (mobile, desktop or tablet): sessions, product views, add to cart, checkout and purchase. Use it for conversion questions. Rates are computed from distinct sessions.",
+      "columns": [
+        {
+          "name": "event_date",
+          "description": "Calendar date of the sessions (UTC).",
+          "synonyms": [
+            "date",
+            "day"
+          ]
+        },
+        {
+          "name": "channel",
+          "description": "web or app.",
+          "entity_matching": true
+        },
+        {
+          "name": "device",
+          "description": "mobile, desktop or tablet.",
+          "entity_matching": true
+        },
+        {
+          "name": "sessions",
+          "description": "Distinct browsing sessions.",
+          "synonyms": [
+            "visits"
+          ]
+        },
+        {
+          "name": "purchases",
+          "description": "Sessions with at least one purchase.",
+          "synonyms": [
+            "conversions",
+            "orders"
+          ]
+        },
+        {
+          "name": "purchase_rate",
+          "description": "purchases divided by sessions.",
+          "synonyms": [
+            "conversion",
+            "conversion rate"
+          ]
+        }
+      ]
+    },
+    {
+      "identifier": "{catalog}.{schema}.gold_ticket_insights",
+      "description": "Daily customer-support tickets by AI-classified category (ai_category) and AI sentiment (ai_sentiment), with channel and priority. Categories and sentiment come from AI Functions. label_category_match_rate compares the AI category with the human label.",
+      "columns": [
+        {
+          "name": "created_date",
+          "description": "Date the ticket was created (UTC).",
+          "synonyms": [
+            "date",
+            "day"
+          ]
+        },
+        {
+          "name": "ai_category",
+          "description": "AI-classified category: shipping, returns, product_quality, sizing, billing, account or other.",
+          "synonyms": [
+            "complaint category",
+            "topic",
+            "issue type",
+            "category"
+          ],
+          "entity_matching": true
+        },
+        {
+          "name": "ai_sentiment",
+          "description": "AI-classified sentiment: positive, neutral or negative.",
+          "synonyms": [
+            "sentiment",
+            "tone"
+          ],
+          "entity_matching": true
+        },
+        {
+          "name": "channel",
+          "description": "Ticket channel: email, chat or phone.",
+          "entity_matching": true
+        },
+        {
+          "name": "priority",
+          "description": "Ticket priority: low, medium, high or urgent.",
+          "entity_matching": true
+        },
+        {
+          "name": "tickets",
+          "description": "Number of tickets in the group. Sum this column to count tickets.",
+          "synonyms": [
+            "ticket count",
+            "volume"
+          ]
+        },
+        {
+          "name": "label_category_match_rate",
+          "description": "Share of tickets in the group whose AI category equals the human label (0 to 1)."
+        }
+      ]
+    }
+  ],
+  "text_instructions": [
+    "You are the analytics assistant for Lakeshore Outfitters, an omni-channel outdoor and lifestyle retailer with web, mobile app and 60 physical stores.",
+    "Revenue means net revenue: after discounts, excluding cancelled orders. Use MEASURE(`Revenue`) from mv_lakeshore_sales for revenue, MEASURE(`Orders`) for order counts, MEASURE(`AOV`) for average order value and MEASURE(`Margin %`) for gross margin percentage.",
+    "Relative time windows are anchored on the latest data date, not on today: use (SELECT max(order_date) FROM {catalog}.{schema}.gold_daily_sales) as the anchor. 'Last 7 days' means the 7 days up to and including the anchor; 'last 30 days' means the 30 days up to and including the anchor; 'previous 30 days' means the 30 days before that. 'Last month' means the calendar month before the anchor month. 'This month' means the anchor month to date.",
+    "Use the metric view for totals across channels, regions, categories or stores, because it counts orders correctly. Do not add up order counts from gold_daily_sales, gold_store_daily or gold_ticket_insights across other dimensions.",
+    "AOV is revenue divided by orders. Conversion rate is purchases divided by sessions. Show money in USD with no decimals for totals and two decimals for AOV. Show percentages with one decimal.",
+    "'Grew the most' or 'growth' questions mean percentage change versus the previous period, unless the user asks for an absolute amount. Show the absolute change as well.",
+    "Customer emails are masked. Never try to reveal personal data. For customer-level questions use gold_customer_360.",
+    "Store S000 is the online store. Exclude it from questions about physical stores, store rankings and per-store averages.",
+    "Support categories and sentiment were assigned by AI Functions, so they are estimates. Say so when you report on them. Only AI-enriched tickets have them (the setup enriches the last 7 days, then each new ticket): filter ai_category IS NOT NULL / ai_sentiment IS NOT NULL and say the figures cover AI-enriched tickets.",
+    "When a question is ambiguous about channel, region or device, break the answer down by that dimension instead of guessing."
+  ],
+  "sample_questions": [
+    "What was net revenue by channel over the last 7 days?",
+    "Which product categories had the highest gross margin last month?",
+    "How many high churn-risk customers do we have in each region?",
+    "What are the top support complaint categories this month and how negative are they?",
+    "How does the mobile funnel conversion compare with desktop over the last 14 days?",
+    "Which 10 stores grew revenue the most compared with the previous 30 days?"
+  ],
+  "example_sqls": [
+    {
+      "question": "What was net revenue by channel over the last 7 days?",
+      "sql": "SELECT `Channel`, MEASURE(`Revenue`) AS revenue\nFROM {catalog}.{schema}.mv_lakeshore_sales\nWHERE `Order Date` > date_sub((SELECT max(order_date) FROM {catalog}.{schema}.gold_daily_sales), 7)\nGROUP BY ALL\nORDER BY revenue DESC"
+    },
+    {
+      "question": "Which product categories had the highest gross margin last month?",
+      "sql": "SELECT `Category`, MEASURE(`Revenue`) AS revenue, MEASURE(`Margin %`) AS margin_pct\nFROM {catalog}.{schema}.mv_lakeshore_sales\nWHERE `Order Month` = CAST(date_trunc('MONTH', add_months((SELECT max(order_date) FROM {catalog}.{schema}.gold_daily_sales), -1)) AS DATE)\nGROUP BY `Category`\nORDER BY margin_pct DESC"
+    },
+    {
+      "question": "How many high churn-risk customers do we have in each region?",
+      "sql": "SELECT region, COUNT(*) AS high_risk_customers, ROUND(SUM(lifetime_value), 0) AS lifetime_value_at_risk\nFROM {catalog}.{schema}.gold_customer_360\nWHERE churn_risk = 'high'\nGROUP BY region\nORDER BY high_risk_customers DESC"
+    },
+    {
+      "question": "What is revenue, orders and AOV by month and channel?",
+      "sql": "SELECT `Order Month`, `Channel`, MEASURE(`Revenue`) AS revenue, MEASURE(`Orders`) AS orders, MEASURE(`AOV`) AS aov\nFROM {catalog}.{schema}.mv_lakeshore_sales\nGROUP BY ALL\nORDER BY `Order Month`, `Channel`"
+    },
+    {
+      "question": "Which 10 stores grew revenue the most compared with the previous 30 days?",
+      "sql": "WITH cur AS (\n  SELECT store_id, store_name, SUM(net_revenue) AS revenue\n  FROM {catalog}.{schema}.gold_store_daily\n  WHERE store_id <> 'S000' AND order_date > date_sub((SELECT max(order_date) FROM {catalog}.{schema}.gold_daily_sales), 30)\n  GROUP BY store_id, store_name\n),\nprev AS (\n  SELECT store_id, SUM(net_revenue) AS revenue\n  FROM {catalog}.{schema}.gold_store_daily\n  WHERE store_id <> 'S000'\n    AND order_date > date_sub((SELECT max(order_date) FROM {catalog}.{schema}.gold_daily_sales), 60)\n    AND order_date <= date_sub((SELECT max(order_date) FROM {catalog}.{schema}.gold_daily_sales), 30)\n  GROUP BY store_id\n)\nSELECT cur.store_name, ROUND(cur.revenue, 0) AS revenue_last_30d, ROUND(prev.revenue, 0) AS revenue_prior_30d,\n       ROUND(100 * (cur.revenue - prev.revenue) / prev.revenue, 1) AS growth_pct\nFROM cur JOIN prev ON cur.store_id = prev.store_id\nORDER BY growth_pct DESC\nLIMIT 10"
+    },
+    {
+      "question": "How does mobile funnel conversion compare with desktop over the last 14 days?",
+      "sql": "SELECT device,\n       SUM(sessions) AS sessions,\n       SUM(purchases) AS purchases,\n       ROUND(100 * SUM(purchases) / NULLIF(SUM(sessions), 0), 2) AS conversion_rate_pct\nFROM {catalog}.{schema}.gold_funnel_daily\nWHERE device IN ('mobile', 'desktop')\n  AND event_date > date_sub((SELECT max(event_date) FROM {catalog}.{schema}.gold_funnel_daily), 14)\nGROUP BY device\nORDER BY conversion_rate_pct DESC"
+    },
+    {
+      "question": "What are the top support complaint categories this month and how negative are they?",
+      "sql": "SELECT ai_category,\n       SUM(tickets) AS tickets,\n       ROUND(100 * SUM(CASE WHEN ai_sentiment = 'negative' THEN tickets ELSE 0 END) / NULLIF(SUM(tickets), 0), 1) AS negative_pct\nFROM {catalog}.{schema}.gold_ticket_insights\nWHERE created_date >= CAST(date_trunc('MONTH', (SELECT max(created_date) FROM {catalog}.{schema}.gold_ticket_insights)) AS DATE)\nGROUP BY ai_category\nORDER BY tickets DESC\nLIMIT 10"
+    },
+    {
+      "question": "Which 10 products sold the most units in the last 30 days?",
+      "sql": "SELECT product_name, category, brand, units_30d, ROUND(revenue_30d, 0) AS revenue_30d\nFROM {catalog}.{schema}.gold_product_performance\nORDER BY units_30d DESC\nLIMIT 10"
+    },
+    {
+      "question": "What is the average lifetime value by loyalty tier?",
+      "sql": "SELECT loyalty_tier, COUNT(*) AS customers, ROUND(AVG(lifetime_value), 0) AS avg_lifetime_value\nFROM {catalog}.{schema}.gold_customer_360\nGROUP BY loyalty_tier\nORDER BY avg_lifetime_value DESC"
+    }
+  ],
+  "benchmarks": [
+    {
+      "question": "How many customers are at high churn risk?",
+      "sql": "SELECT COUNT(*) AS high_risk_customers FROM {catalog}.{schema}.gold_customer_360 WHERE churn_risk = 'high'"
+    },
+    {
+      "question": "What was total net revenue in the last 7 days?",
+      "sql": "SELECT MEASURE(`Revenue`) AS revenue FROM {catalog}.{schema}.mv_lakeshore_sales WHERE `Order Date` > date_sub((SELECT max(order_date) FROM {catalog}.{schema}.gold_daily_sales), 7)"
+    },
+    {
+      "question": "What was the average order value over the last 30 days?",
+      "sql": "SELECT MEASURE(`AOV`) AS aov FROM {catalog}.{schema}.mv_lakeshore_sales WHERE `Order Date` > date_sub((SELECT max(order_date) FROM {catalog}.{schema}.gold_daily_sales), 30)"
+    },
+    {
+      "question": "Which channel had the most orders in the last 30 days?",
+      "sql": "SELECT `Channel`, MEASURE(`Orders`) AS orders FROM {catalog}.{schema}.mv_lakeshore_sales WHERE `Order Date` > date_sub((SELECT max(order_date) FROM {catalog}.{schema}.gold_daily_sales), 30) GROUP BY `Channel` ORDER BY orders DESC LIMIT 1"
+    },
+    {
+      "question": "What is the gross margin percentage for the last 30 days?",
+      "sql": "SELECT MEASURE(`Margin %`) AS margin_pct FROM {catalog}.{schema}.mv_lakeshore_sales WHERE `Order Date` > date_sub((SELECT max(order_date) FROM {catalog}.{schema}.gold_daily_sales), 30)"
+    },
+    {
+      "question": "How many support tickets with negative sentiment were there in the last 7 days?",
+      "sql": "SELECT SUM(tickets) AS negative_tickets FROM {catalog}.{schema}.gold_ticket_insights WHERE ai_sentiment = 'negative' AND created_date > date_sub((SELECT max(created_date) FROM {catalog}.{schema}.gold_ticket_insights), 7)"
+    },
+    {
+      "question": "Which region has the most customers?",
+      "sql": "SELECT region, COUNT(*) AS customers FROM {catalog}.{schema}.gold_customer_360 GROUP BY region ORDER BY customers DESC LIMIT 1"
+    },
+    {
+      "question": "How many physical stores had sales in the last 30 days?",
+      "sql": "SELECT COUNT(DISTINCT store_id) AS stores FROM {catalog}.{schema}.gold_store_daily WHERE store_id <> 'S000' AND order_date > date_sub((SELECT max(order_date) FROM {catalog}.{schema}.gold_daily_sales), 30)"
+    },
+    {
+      "question": "What is the web purchase conversion rate over the last 7 days?",
+      "sql": "SELECT ROUND(100 * SUM(purchases) / NULLIF(SUM(sessions), 0), 2) AS conversion_rate_pct FROM {catalog}.{schema}.gold_funnel_daily WHERE channel = 'web' AND event_date > date_sub((SELECT max(event_date) FROM {catalog}.{schema}.gold_funnel_daily), 7)"
+    },
+    {
+      "question": "What share of units was returned over the last 90 days?",
+      "sql": "SELECT ROUND(100 * SUM(CASE WHEN status = 'returned' THEN quantity ELSE 0 END) / NULLIF(SUM(quantity), 0), 1) AS return_rate_pct FROM {catalog}.{schema}.gold_sales_lines WHERE order_date > date_sub((SELECT max(order_date) FROM {catalog}.{schema}.gold_daily_sales), 90)"
+    }
+  ]
+}

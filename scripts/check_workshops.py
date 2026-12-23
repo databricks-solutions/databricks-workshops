@@ -23,6 +23,10 @@ STARTER_LOOKUP = {"warehouse": "Serverless Starter Warehouse"}
 # deprecated (see the AI models maintenance policy in the Databricks docs), and add it here in the same pull request.
 ALLOWED_MODELS = {
     "databricks-gpt-oss-20b",  # 1.0 DBU per 1M input tokens, 4.3 per 1M output (checked 2026-11)
+    # e2e_quickstart's app: the Ask AI assistant (chat with tool calls) and its fast model. Neither is on the public
+    # pay-per-token pricing page (checked 2026-12); a workspace's system.billing.list_prices has the rates.
+    "databricks-claude-sonnet-5-5",
+    "databricks-claude-haiku-5-5",
 }
 SMALLEST_WAREHOUSE = {"enable_serverless_compute": True, "cluster_size": "2X-Small", "max_num_clusters": 1,
                       "auto_stop_mins": 1}

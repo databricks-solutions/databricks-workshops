@@ -1,0 +1,139 @@
+# Business-facing serving layer.
+#   - executive dashboard: embedded in the app, shown to executives (src/dashboards/executive.lvdash.json)
+#   - business alerts: evaluated by the daily job's alert tasks right after the pipeline (PAUSED schedules, so the
+#     job, not the cron, evaluates them). Thresholds were chosen from the 90-day synthetic history.
+#
+# Dataset SQL in the dashboard uses unqualified table names; dataset_catalog / dataset_schema make them resolve.
+resources:
+  dashboards:
+    executive_dashboard:
+      display_name: "Quickstart · Executive Overview"
+      file_path: ../src/dashboards/executive.lvdash.json
+      warehouse_id: ${resources.sql_warehouses.sql.id}
+      parent_path: /Workspace/Users/${workspace.current_user.userName}/e2e_quickstart
+      embed_credentials: true
+      dataset_catalog: ${var.catalog}
+      dataset_schema: ${resources.schemas.launchpad.name}
+
+  alerts:
+    revenue_drop:
+      display_name: "Quickstart · Revenue drop"
+      custom_summary: "Quickstart: net revenue fell well below normal"
+      custom_description: >-
+        The latest day's net revenue is below 65% of the average of the 7 days before it. This alert is set to fire
+        only on a clear dip in revenue. Open the Executive Overview dashboard to see which channels and regions
+        dropped. If you ran the revenue_dip scenario, this is expected.
+      query_text: |-
+        WITH daily AS (
+          SELECT order_date AS day, sum(net_revenue) AS revenue
+          FROM ${var.catalog}.${resources.schemas.launchpad.name}.gold_daily_sales
+          GROUP BY order_date
+        ),
+        latest AS (SELECT max(day) AS day FROM daily),
+        trailing AS (
+          SELECT avg(d.revenue) AS avg_7d
+          FROM daily d CROSS JOIN latest l
+          WHERE d.day >= date_sub(l.day, 7) AND d.day < l.day
+        )
+        SELECT coalesce(d.revenue / nullif(t.avg_7d, 0), 1.0) AS revenue_ratio
+        FROM daily d CROSS JOIN latest l CROSS JOIN trailing t
+        WHERE d.day = l.day
+      warehouse_id: ${resources.sql_warehouses.sql.id}
+      parent_path: ${resources.dashboards.executive_dashboard.parent_path}  # dependency: the dashboard creates the folder first
+      evaluation:
+        comparison_operator: LESS_THAN
+        source:
+          name: revenue_ratio
+        threshold:
+          value:
+            double_value: 0.65
+        notification:
+          notify_on_ok: false
+          retrigger_seconds: 86400
+          subscriptions:
+            - user_email: ${var.notification_email}
+      schedule:
+        quartz_cron_schedule: "0 30 6 * * ?"
+        timezone_id: ${var.timezone}
+        pause_status: PAUSED
+
+    sentiment_spike:
+      display_name: "Quickstart · Sentiment spike"
+      custom_summary: "Quickstart: negative support tickets spiked"
+      custom_description: >-
+        The latest day's negative support tickets are more than twice the average of the 7 days before it. Check the
+        Digital and support page of the Executive Overview dashboard for the categories involved (shipping, returns,
+        and so on). If you ran the sentiment_spike scenario, this is expected.
+      query_text: |-
+        WITH daily AS (
+          SELECT created_date AS day, sum(CASE WHEN ai_sentiment = 'negative' THEN tickets ELSE 0 END) AS negative_tickets
+          FROM ${var.catalog}.${resources.schemas.launchpad.name}.gold_ticket_insights
+          GROUP BY created_date
+        ),
+        latest AS (SELECT max(day) AS day FROM daily),
+        trailing AS (
+          SELECT avg(d.negative_tickets) AS avg_7d
+          FROM daily d CROSS JOIN latest l
+          WHERE d.day >= date_sub(l.day, 7) AND d.day < l.day
+        )
+        SELECT coalesce(d.negative_tickets / nullif(t.avg_7d, 0), 0.0) AS negative_ratio
+        FROM daily d CROSS JOIN latest l CROSS JOIN trailing t
+        WHERE d.day = l.day
+      warehouse_id: ${resources.sql_warehouses.sql.id}
+      parent_path: ${resources.dashboards.executive_dashboard.parent_path}  # dependency: the dashboard creates the folder first
+      evaluation:
+        comparison_operator: GREATER_THAN
+        source:
+          name: negative_ratio
+        threshold:
+          value:
+            double_value: 2.0
+        notification:
+          notify_on_ok: false
+          retrigger_seconds: 86400
+          subscriptions:
+            - user_email: ${var.notification_email}
+      schedule:
+        quartz_cron_schedule: "0 30 6 * * ?"
+        timezone_id: ${var.timezone}
+        pause_status: PAUSED
+
+    data_quality:
+      display_name: "Quickstart · Data quality"
+      custom_summary: "Quickstart: the pipeline dropped more than 1% of order rows in the last 24 hours"
+      custom_description: >-
+        Pipeline expectations dropped more than 1% of the rows processed by the silver tables in the last 24 hours
+        (normally a very small share, from customers without an id and zero-quantity lines). Check the pipeline event log for
+        the failing expectation (valid_customer_id, has_customer, positive_quantity). If you ran the dq_spike
+        scenario, this is expected.
+      query_text: |-
+        WITH flows AS (
+          SELECT
+            CAST(get_json_object(CAST(details AS STRING), '$.flow_progress.data_quality.dropped_records') AS DOUBLE) AS dropped,
+            CAST(get_json_object(CAST(details AS STRING), '$.flow_progress.metrics.num_output_rows') AS DOUBLE) AS output_rows
+          FROM event_log(TABLE(${var.catalog}.${resources.schemas.launchpad.name}.silver_orders))
+          WHERE event_type = 'flow_progress'
+            AND timestamp > current_timestamp() - INTERVAL 24 HOURS
+            AND origin.flow_name LIKE '%.silver_%'
+        )
+        SELECT coalesce(sum(dropped) / nullif(sum(dropped + output_rows), 0), 0.0) AS dropped_pct
+        FROM flows
+        WHERE dropped IS NOT NULL
+      warehouse_id: ${resources.sql_warehouses.sql.id}
+      parent_path: ${resources.dashboards.executive_dashboard.parent_path}  # dependency: the dashboard creates the folder first
+      evaluation:
+        comparison_operator: GREATER_THAN
+        source:
+          name: dropped_pct
+        threshold:
+          value:
+            double_value: 0.01
+        notification:
+          notify_on_ok: false
+          retrigger_seconds: 86400
+          subscriptions:
+            - user_email: ${var.notification_email}
+      schedule:
+        quartz_cron_schedule: "0 30 6 * * ?"
+        timezone_id: ${var.timezone}
+        pause_status: PAUSED

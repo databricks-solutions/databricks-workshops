@@ -1,0 +1,49 @@
+# BYOD validation fixture: TPC-H (samples.tpch) mapped onto the Quickstart contract.
+# TPC-H dates end in 1998, so order dates are shifted to end today — the kind of expression real mappings need.
+version: 1
+window_days: 60
+max_rows_per_day: 20000
+entities:
+  customers:
+    source: samples.tpch.customer
+    filter: "c_custkey % 20 = 0"
+    columns:
+      customer_id: CAST(c_custkey AS STRING)
+      first_name: split(c_name, '#')[0]
+      last_name: split(c_name, '#')[1]
+      phone: c_phone
+      street: c_address
+      segment: initcap(c_mktsegment)
+      signup_ts: TIMESTAMP'2026-01-01 00:00:00'
+  products:
+    source: samples.tpch.part
+    filter: "p_partkey IN (SELECT l_partkey FROM samples.tpch.lineitem WHERE l_orderkey IN (SELECT o_orderkey FROM samples.tpch.orders WHERE o_custkey % 20 = 0 AND o_orderdate >= DATE'1998-06-03'))"
+    columns:
+      product_id: CAST(p_partkey AS STRING)
+      product_name: p_name
+      category: "CASE split(p_type, ' ')[2] WHEN 'BRASS' THEN 'Camping' WHEN 'COPPER' THEN 'Hiking' WHEN 'NICKEL' THEN 'Climbing' WHEN 'STEEL' THEN 'Cycling' ELSE 'Accessories' END"
+      subcategory: initcap(p_type)
+      brand: p_brand
+      unit_price: CAST(p_retailprice AS DOUBLE)
+      unit_cost: CAST(p_retailprice * 0.6 AS DOUBLE)
+  orders:
+    source: samples.tpch.orders
+    filter: "o_custkey % 20 = 0"
+    columns:
+      order_id: CAST(o_orderkey AS STRING)
+      customer_id: CAST(o_custkey AS STRING)
+      order_ts: CAST(date_add(o_orderdate, datediff(current_date(), DATE'1998-08-02')) AS TIMESTAMP)
+      status: "CASE o_orderstatus WHEN 'F' THEN 'delivered' WHEN 'O' THEN 'placed' ELSE 'shipped' END"
+      channel: "CASE o_orderpriority WHEN '1-URGENT' THEN 'app' WHEN '5-LOW' THEN 'store' ELSE 'web' END"
+      updated_at: CAST(date_add(o_orderdate, datediff(current_date(), DATE'1998-08-02')) AS TIMESTAMP)
+  order_items:
+    source: samples.tpch.lineitem
+    # lines have no date of their own: keep only lines of the orders inside the 60-day window
+    filter: "l_orderkey IN (SELECT o_orderkey FROM samples.tpch.orders WHERE o_custkey % 20 = 0 AND o_orderdate >= DATE'1998-06-03')"
+    columns:
+      order_id: CAST(l_orderkey AS STRING)
+      line_no: l_linenumber
+      product_id: CAST(l_partkey AS STRING)
+      quantity: CAST(l_quantity AS INT)
+      unit_price: CAST(l_extendedprice / l_quantity AS DOUBLE)
+      discount_pct: CAST(l_discount AS DOUBLE)

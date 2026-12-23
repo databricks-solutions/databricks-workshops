@@ -46,6 +46,14 @@ workshop in this repository.
 - [agentbricks_genieagent_workshop](agentbricks_genieagent_workshop/README.md): a free trial created with a work
   email (notebook 02 installs the Agent Bricks CLI from PyPI and the agent calls a Claude model), the web terminal,
   Databricks Apps, and the Managed MCP Servers preview. It has no bundle; its README's Tear down lists what to delete.
+- [e2e_quickstart](e2e_quickstart/README.md): a trial or company workspace (Free Edition allows one SQL warehouse;
+  this workshop creates two, plus an app and a Lakebase project), Lakehouse//RT in your workspace's region (a workspace
+  admin turns on **Lakehouse RT** under **Previews**), a catalog on your own cloud storage (not
+  Default Storage), the 12 previews in its README's "Previews to turn on" list (turn them all on before you start),
+  Databricks Apps, Lakebase, Zerobus Ingest, the `databricks-claude-sonnet-5-5` and
+  `databricks-claude-haiku-5-5` endpoints, and read access to the billing, query history and audit system tables.
+  Its daily and evening jobs run on a schedule after deploy. Remove it with its TEARDOWN notebook, which also
+  deletes what the launch created outside the bundle.
 - [geniecode_biopharma_rnd](geniecode_biopharma_rnd/README.md): a lab workspace with Genesis Workbench (GPU model
   serving and its app), serverless GPU, the lab's data in `main` and `dbacademy`, Lakebase, and Genie Code with the
   Vital Skills. It deploys nothing; see its README for what each exercise creates and how to clean up.

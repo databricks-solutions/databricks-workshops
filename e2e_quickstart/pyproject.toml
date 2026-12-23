@@ -1,0 +1,47 @@
+[project]
+name = "databricks-launchpad"
+version = "0.1.0"
+description = "A 30-day self-guided tour of the Databricks Data Intelligence Platform"
+readme = "README.md"
+# Package code must stay compatible with Python 3.10 (serverless environment 1) even though
+# jobs pin environment_version 4 (Python 3.12).
+requires-python = ">=3.10"
+dependencies = [
+    "databricks-sdk>=0.150.0",
+    "pyyaml>=6,<7",  # the CLI reads databricks.yml's targets to pick the one for your workspace
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pyyaml>=6.0",
+    "ruff>=0.6",
+    "httpx>=0.27",           # integration tests: deployed app API client
+    "psycopg[binary]>=3.2",  # Lakebase helpers / integration tests
+]
+
+[project.scripts]
+launchpad = "launchpad.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/launchpad"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests/unit"]
+pythonpath = ["src"]
+markers = [
+    "integration: requires a live Databricks workspace (DATABRICKS_CONFIG_PROFILE)",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E501"]

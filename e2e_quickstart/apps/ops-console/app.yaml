@@ -1,0 +1,7 @@
+# Quickstart Ops Console — Databricks Apps runtime config.
+# Python only: the React UI is prebuilt in frontend/dist (no package.json at the app root, so no npm step).
+# Environment (LP_* ids, catalog/schema, resource-backed values) is injected by the bundle: resources/app.yml (config.env).
+command: ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--no-access-log"]
+env:
+  - name: LOG_LEVEL
+    value: "INFO"

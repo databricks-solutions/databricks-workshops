@@ -1,0 +1,17 @@
+# Never upload/commit local environments or build caches.
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+frontend/node_modules/
+frontend/.vite/
+*.log
+.env
+.env.*
+.DS_Store
+.databricks/
+# The prebuilt UI MUST be committed and uploaded (Databricks Apps runs no Node build).
+!frontend/dist/
+!frontend/dist/**

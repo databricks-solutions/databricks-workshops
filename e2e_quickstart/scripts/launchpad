@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Databricks End-to-End Quickstart CLI wrapper (`launchpad`). Requires: uv (https://docs.astral.sh/uv/) and the Databricks CLI >= 1.30.
+#   ./scripts/launchpad deploy  -p <profile> --catalog <catalog> --email <you@company.com>
+#   ./scripts/launchpad destroy -p <profile> --catalog <catalog>
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+exec uv run --project "$ROOT" --quiet launchpad "$@"

@@ -1,0 +1,499 @@
+# Orchestration. Every job carries the same parameter block (see docs/CONTRACTS.md) and serverless environment.
+# Setup (run by the deploy, resources/setup.yml) and launch run once, performance-optimized so you aren't kept waiting;
+# the recurring jobs use STANDARD serverless mode (startup latency matters less for a 6 AM batch).
+resources:
+  jobs:
+    launch:
+      name: launchpad-01-launch
+      description: >-
+        One-time launch of the Databricks End-to-End Quickstart, after the deploy (whose setup run built today's data and the
+        Genie Agent): preflight → bootstrap → 90-day synthetic history → pipeline full refresh → Lakebase +
+        provisioning (metric view, masks, grants incl. the app on the Genie Agent) → baseline
+        Warehouse Fit benchmark → verification + launch card. The guided build (START_HERE, skill launchpad-start)
+        runs it in five chapters, each a task subset of this job (src/launchpad/chapters.py).
+      max_concurrent_runs: 1
+      timeout_seconds: 7200
+      performance_target: PERFORMANCE_OPTIMIZED
+      email_notifications:
+        on_failure:
+          - ${var.notification_email}
+      tags:
+        launchpad: ${var.demo_id}
+        launchpad_module: jobs
+      parameters: &lp_params
+        - {name: catalog, default: "${var.catalog}"}
+        - {name: schema, default: "${resources.schemas.launchpad.name}"}
+        - {name: demo_id, default: "${var.demo_id}"}
+        - {name: files_root, default: "${workspace.file_path}"}
+        - {name: sql_warehouse_id, default: "${resources.sql_warehouses.sql.id}"}
+        - {name: rt_warehouse_id, default: "${resources.sql_warehouses.rt.id}"}
+        - {name: pipeline_id, default: "${resources.pipelines.medallion.id}"}
+        - {name: lakebase_project, default: "${var.lakebase_project}"}
+        - {name: app_name, default: "${var.app_name}"}
+        - {name: budget_usd, default: "${var.budget_usd}"}
+        - {name: notification_email, default: "${var.notification_email}"}
+        - {name: data_mode, default: "${var.data_mode}"}
+        - {name: history_days, default: "${var.history_days}"}
+        - {name: scale, default: "${var.scale}"}
+        - {name: chat_model, default: "${var.chat_model}"}
+        - {name: fast_model, default: "${var.fast_model}"}
+      environments: &lp_envs
+        - environment_key: lp
+          spec:
+            environment_version: "4"
+            dependencies:
+              - databricks-sdk==0.174.0
+              - psycopg[binary]>=3.2,<3.3
+      tasks:
+        - task_key: preflight
+          environment_key: lp
+          notebook_task:
+            notebook_path: ../src/notebooks/ops/preflight.py
+            base_parameters:
+              fix: "true"
+
+        - task_key: bootstrap
+          depends_on: [{task_key: preflight}]
+          environment_key: lp
+          notebook_task:
+            notebook_path: ../src/notebooks/launch/bootstrap.py
+            base_parameters:
+              launch_job_id: "{{job.id}}"
+              setup_job_id: ${resources.jobs.setup.id}
+              daily_job_id: ${resources.jobs.daily.id}
+              evening_guard_job_id: ${resources.jobs.evening_guard.id}
+              warehouse_fit_job_id: ${resources.jobs.warehouse_fit.id}
+              pulse_job_id: ${resources.jobs.pulse.id}
+              executive_dashboard_id: ${resources.dashboards.executive_dashboard.id}
+              finops_dashboard_id: ${resources.dashboards.finops_dashboard.id}
+              warehouse_fit_dashboard_id: ${resources.dashboards.warehouse_fit_dashboard.id}
+              # the bundle's Genie Agent (resources/genie.yml); this reference makes the deploy create the launch
+              # job after it, so the setup job must never reference the launch job (that would be a cycle)
+              genie_space_id: ${resources.genie_spaces.lakeshore_analyst.id}
+              app_idle_stop_minutes: ${var.app_idle_stop_minutes}
+
+        - task_key: generate_history
+          depends_on: [{task_key: bootstrap}]
+          environment_key: lp
+          notebook_task:
+            notebook_path: ../src/notebooks/data/generate.py
+            base_parameters:
+              mode: history
+
+        - task_key: pipeline_full_refresh
+          depends_on: [{task_key: generate_history}]
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.medallion.id}
+            full_refresh: true
+
+        - task_key: provision
+          depends_on: [{task_key: pipeline_full_refresh}]
+          environment_key: lp
+          notebook_task:
+            notebook_path: ../src/notebooks/launch/provision.py
+            base_parameters:
+              launch_job_id: "{{job.id}}"
+              setup_job_id: ${resources.jobs.setup.id}
+              daily_job_id: ${resources.jobs.daily.id}
+              evening_guard_job_id: ${resources.jobs.evening_guard.id}
+              warehouse_fit_job_id: ${resources.jobs.warehouse_fit.id}
+              pulse_job_id: ${resources.jobs.pulse.id}
+              executive_dashboard_id: ${resources.dashboards.executive_dashboard.id}
+              finops_dashboard_id: ${resources.dashboards.finops_dashboard.id}
+              warehouse_fit_dashboard_id: ${resources.dashboards.warehouse_fit_dashboard.id}
+              # the bundle's Genie Agent (resources/genie.yml); this reference makes the deploy create the launch
+              # job after it, so the setup job must never reference the launch job (that would be a cycle)
+              genie_space_id: ${resources.genie_spaces.lakeshore_analyst.id}
+              app_idle_stop_minutes: ${var.app_idle_stop_minutes}
+
+        - task_key: lakebase_setup
+          depends_on: [{task_key: pipeline_full_refresh}]
+          environment_key: lp
+          notebook_task:
+            notebook_path: ../src/notebooks/data/lakebase_setup.py
+
+        - task_key: lakebase_sync
+          depends_on: [{task_key: lakebase_setup}, {task_key: provision}]
+          environment_key: lp
+          notebook_task:
+            notebook_path: ../src/notebooks/data/lakebase_sync.py
+
+        - task_key: cost_snapshot
+          depends_on: [{task_key: provision}]
+          environment_key: lp
+          notebook_task:
+            notebook_path: ../src/notebooks/ops/cost_guard.py
+            base_parameters:
+              mode: status
+
+        - task_key: fit_baseline
+          depends_on: [{task_key: provision}]
+          environment_key: lp
+          notebook_task:
+            notebook_path: ../src/notebooks/fit/warehouse_fit.py
+            base_parameters:
+              mode: synthetic
+              quick: "true"
+
+        - task_key: verify
+          depends_on: [{task_key: lakebase_sync}, {task_key: cost_snapshot}, {task_key: fit_baseline}]
+          run_if: ALL_DONE
+          environment_key: lp
+          notebook_task:
+            notebook_path: ../src/notebooks/ops/verify.py
+            base_parameters:
+              mission: M0
+
+    # Run by the deploy (job_runs.setup_run in resources/setup.yml), which waits for it: the bundle then creates the
+    # Genie Agent, because Genie refuses tables that don't exist. It writes today's data (the same day the daily job
+    # would write) and runs the pipeline once, so every table the Genie Agent reads exists. The launch then adds the
+    # 90 days before today and does a full refresh.
+    setup:
+      name: launchpad-00-setup
+      description: >-
+        Deploy-time setup, run by `bundle deploy` before it creates the Genie Agent: preflight → bootstrap →
+        today's synthetic data → one pipeline update → metric view. About 10 minutes.
+      max_concurrent_runs: 1
+      timeout_seconds: 3600
+      performance_target: PERFORMANCE_OPTIMIZED
+      email_notifications:
+        on_failure:
+          - ${var.notification_email}
+      tags:
+        launchpad: ${var.demo_id}
+        launchpad_module: jobs
+      parameters: *lp_params
+      environments: *lp_envs
+      tasks:
+        - task_key: preflight
+          environment_key: lp
+          notebook_task:
+            notebook_path: ../src/notebooks/ops/preflight.py
+            base_parameters:
+              fix: "true"
+
+        - task_key: bootstrap
+          depends_on: [{task_key: preflight}]
+          environment_key: lp
+          notebook_task:
+            notebook_path: ../src/notebooks/launch/bootstrap.py
+            base_parameters:
+              # No launch job or Genie Agent ids here: the deploy creates both after this job's run.
+              setup_job_id: "{{job.id}}"
+              daily_job_id: ${resources.jobs.daily.id}
+              evening_guard_job_id: ${resources.jobs.evening_guard.id}
+              warehouse_fit_job_id: ${resources.jobs.warehouse_fit.id}
+              executive_dashboard_id: ${resources.dashboards.executive_dashboard.id}
+              finops_dashboard_id: ${resources.dashboards.finops_dashboard.id}
+              warehouse_fit_dashboard_id: ${resources.dashboards.warehouse_fit_dashboard.id}
+              app_idle_stop_minutes: ${var.app_idle_stop_minutes}
+
+        # Today only (mode=increment, as the daily job): the launch's history writes the days before today, and a
+        # day that already has data is skipped, so nothing is written twice.
+        - task_key: generate_today
+          depends_on: [{task_key: bootstrap}]
+          environment_key: lp
+          notebook_task:
+            notebook_path: ../src/notebooks/data/generate.py
+            base_parameters:
+              mode: increment
+
+        - task_key: pipeline_update
+          depends_on: [{task_key: generate_today}]
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.medallion.id}
+
+        - task_key: metric_view
+          depends_on: [{task_key: pipeline_update}]
+          environment_key: lp
+          notebook_task:
+            notebook_path: ../src/notebooks/launch/metric_view.py
+
+    daily:
+      name: launchpad-02-daily
+      description: >-
+        Daily heartbeat: one new day of Lakeshore data + app orders from Lakebase → incremental pipeline →
+        refresh the Lakebase synced table → cost snapshot + guard → evaluate alerts (one warehouse wake-up).
+        Until the launch is complete (mission M0), the gate skips the data tasks; the cost guard and the spend
+        alerts always run.
+      max_concurrent_runs: 1
+      timeout_seconds: 3600
+      performance_target: STANDARD
+      schedule:
+        quartz_cron_expression: ${var.daily_cron}
+        timezone_id: ${var.timezone}
+        pause_status: ${var.schedule_pause_status}
+      email_notifications:
+        on_failure:
+          - ${var.notification_email}
+      tags:
+        launchpad: ${var.demo_id}
+        launchpad_module: jobs
+      parameters:
+        - {name: catalog, default: "${var.catalog}"}
+        - {name: schema, default: "${resources.schemas.launchpad.name}"}
+        - {name: demo_id, default: "${var.demo_id}"}
+        - {name: files_root, default: "${workspace.file_path}"}
+        - {name: sql_warehouse_id, default: "${resources.sql_warehouses.sql.id}"}
+        - {name: rt_warehouse_id, default: "${resources.sql_warehouses.rt.id}"}
+        - {name: pipeline_id, default: "${resources.pipelines.medallion.id}"}
+        - {name: lakebase_project, default: "${var.lakebase_project}"}
+        - {name: app_name, default: "${var.app_name}"}
+        - {name: budget_usd, default: "${var.budget_usd}"}
+        - {name: notification_email, default: "${var.notification_email}"}
+        - {name: data_mode, default: "${var.data_mode}"}
+        - {name: history_days, default: "${var.history_days}"}
+        - {name: scale, default: "${var.scale}"}
+        - {name: chat_model, default: "${var.chat_model}"}
+        - {name: fast_model, default: "${var.fast_model}"}
+        # Mission M7: "Run now with different parameters" → scenario = revenue_dip | dq_spike | sentiment_spike
+        - {name: scenario, default: normal}
+      environments: *lp_envs
+      tasks:
+        # The gate: until the launch is complete (the guided build's chapter 5, or the whole launch job), the data
+        # tasks below are skipped (Excluded), so a half-built deployment gets no failure emails and no daily data.
+        # `launch_gate` never fails; the If/else task `launched` reads its task value.
+        - task_key: launch_gate
+          environment_key: lp
+          notebook_task:
+            notebook_path: ../src/notebooks/ops/gate.py
+
+        - task_key: launched
+          depends_on: [{task_key: launch_gate}]
+          condition_task:
+            op: EQUAL_TO
+            left: "{{tasks.launch_gate.values.launched}}"
+            right: "true"
+
+        # Task-level failure emails: the run can end SUCCESS_WITH_FAILURES (the cost guard, spend alerts and mission
+        # tracker run anyway), so the job-level on_failure email alone would not cover a failed data load.
+        - task_key: generate_increment
+          depends_on: [{task_key: launched, outcome: "true"}]
+          environment_key: lp
+          email_notifications:
+            on_failure: ["${var.notification_email}"]
+          notebook_task:
+            notebook_path: ../src/notebooks/data/generate.py
+            base_parameters:
+              mode: increment
+
+        - task_key: lakebase_export
+          depends_on: [{task_key: launched, outcome: "true"}]
+          environment_key: lp
+          email_notifications:
+            on_failure: ["${var.notification_email}"]
+          notebook_task:
+            notebook_path: ../src/notebooks/data/lakebase_export.py
+
+        - task_key: pipeline_refresh
+          depends_on: [{task_key: generate_increment}, {task_key: lakebase_export}]
+          email_notifications:
+            on_failure: ["${var.notification_email}"]
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.medallion.id}
+
+        - task_key: lakebase_sync
+          depends_on: [{task_key: pipeline_refresh}]
+          environment_key: lp
+          email_notifications:
+            on_failure: ["${var.notification_email}"]
+          notebook_task:
+            notebook_path: ../src/notebooks/data/lakebase_sync.py
+
+        # Always runs: after the pipeline when the gate is open; when the pipeline is skipped (Excluded counts as
+        # success, and launch_gate isn't excluded), right after the gate.
+        - task_key: cost_guard
+          depends_on: [{task_key: pipeline_refresh}, {task_key: launch_gate}]
+          run_if: ALL_DONE
+          environment_key: lp
+          notebook_task:
+            notebook_path: ../src/notebooks/ops/cost_guard.py
+            base_parameters:
+              mode: daily
+
+        # Alerts v2 are evaluated here (their own schedules are PAUSED). All six wait for the cost guard so they run
+        # together: one short warehouse wake-up per day instead of two. The three data alerts also need the gate
+        # open, checked again after the cost guard (`alerts_ready`), so a half-built deployment never evaluates them.
+        - task_key: alerts_ready
+          depends_on: [{task_key: cost_guard}, {task_key: pipeline_refresh}]
+          run_if: ALL_DONE
+          condition_task:
+            op: EQUAL_TO
+            left: "{{tasks.launch_gate.values.launched}}"
+            right: "true"
+
+        - task_key: alert_revenue_drop
+          depends_on: [{task_key: alerts_ready, outcome: "true"}, {task_key: pipeline_refresh}]
+          alert_task:
+            alert_id: ${resources.alerts.revenue_drop.id}
+            warehouse_id: ${resources.sql_warehouses.sql.id}
+            subscribers:
+              - user_name: ${var.notification_email}
+
+        - task_key: alert_sentiment_spike
+          depends_on: [{task_key: alerts_ready, outcome: "true"}, {task_key: pipeline_refresh}]
+          alert_task:
+            alert_id: ${resources.alerts.sentiment_spike.id}
+            warehouse_id: ${resources.sql_warehouses.sql.id}
+            subscribers:
+              - user_name: ${var.notification_email}
+
+        - task_key: alert_data_quality
+          depends_on: [{task_key: alerts_ready, outcome: "true"}, {task_key: pipeline_refresh}]
+          alert_task:
+            alert_id: ${resources.alerts.data_quality.id}
+            warehouse_id: ${resources.sql_warehouses.sql.id}
+            subscribers:
+              - user_name: ${var.notification_email}
+
+        - task_key: alert_spend_50
+          depends_on: [{task_key: cost_guard}]
+          alert_task:
+            alert_id: ${resources.alerts.spend_50.id}
+            warehouse_id: ${resources.sql_warehouses.sql.id}
+            subscribers:
+              - user_name: ${var.notification_email}
+
+        - task_key: alert_spend_80
+          depends_on: [{task_key: cost_guard}]
+          alert_task:
+            alert_id: ${resources.alerts.spend_80.id}
+            warehouse_id: ${resources.sql_warehouses.sql.id}
+            subscribers:
+              - user_name: ${var.notification_email}
+
+        - task_key: alert_spend_100
+          depends_on: [{task_key: cost_guard}]
+          alert_task:
+            alert_id: ${resources.alerts.spend_100.id}
+            warehouse_id: ${resources.sql_warehouses.sql.id}
+            subscribers:
+              - user_name: ${var.notification_email}
+
+        # Mission Control: tick off missions M1–M16 that pass (after the alerts, so M7 sees a triggered alert).
+        - task_key: track_missions
+          depends_on: [{task_key: alert_revenue_drop}, {task_key: alert_sentiment_spike},
+                       {task_key: alert_data_quality}, {task_key: lakebase_sync}]
+          run_if: ALL_DONE
+          environment_key: lp
+          notebook_task:
+            notebook_path: ../src/notebooks/ops/verify.py
+            base_parameters:
+              mission: TRACK
+
+    evening_guard:
+      name: launchpad-04-evening-guard
+      description: >-
+        Evening safety net: stop the app and demo warehouses if they are idle, enforce time boxes on optional
+        resources (e.g. Vector Search endpoints), and apply safe mode if spend nears the limit.
+      max_concurrent_runs: 1
+      timeout_seconds: 1800
+      performance_target: STANDARD
+      schedule:
+        quartz_cron_expression: ${var.evening_cron}
+        timezone_id: ${var.timezone}
+        pause_status: ${var.schedule_pause_status}
+      tags:
+        launchpad: ${var.demo_id}
+        launchpad_module: finops
+      parameters: *lp_params
+      environments: *lp_envs
+      tasks:
+        - task_key: evening_guard
+          environment_key: lp
+          notebook_task:
+            notebook_path: ../src/notebooks/ops/cost_guard.py
+            base_parameters:
+              mode: evening
+
+    # Steady pace only (src/launchpad/pace.py, docs/BUDGET.md "Pace"). Deployed PAUSED: lean is the default, so it
+    # does not run until steady pace is chosen. Switching to steady (START_HERE, `@launchpad-finops`, or
+    # `launchpad pace steady`) unpauses it with the store hours and time zone you pick; the daily job's gate keeps the
+    # schedule in line with the state file (a redeploy pauses it again). It references no Genie Agent id (that would
+    # make a cycle with the setup run); the briefing reads the id from the state file.
+    pulse:
+      name: launchpad-05-pulse
+      description: >-
+        Steady pace, hourly in store hours: export the app's live orders from Lakebase → incremental pipeline update
+        → live-orders alert; once a day the Genie Agent writes the morning briefing, and an alert emails it. The gate
+        does nothing unless the pace is steady and the launch is complete.
+      max_concurrent_runs: 1
+      timeout_seconds: 2700
+      performance_target: STANDARD
+      schedule:
+        quartz_cron_expression: "0 30 8-18 * * ?"
+        timezone_id: ${var.timezone}
+        pause_status: PAUSED
+      email_notifications:
+        on_failure:
+          - ${var.notification_email}
+      tags:
+        launchpad: ${var.demo_id}
+        launchpad_module: jobs
+      parameters: *lp_params
+      environments: *lp_envs
+      tasks:
+        # Never fails. Sets steady / pipeline_idle / briefing_due, starts the app if it's stopped (steady keeps it
+        # on), and pauses its own schedule if the pace is lean.
+        - task_key: pulse_gate
+          environment_key: lp
+          notebook_task:
+            notebook_path: ../src/notebooks/ops/gate.py
+            base_parameters:
+              job: pulse
+
+        - task_key: steady
+          depends_on: [{task_key: pulse_gate}]
+          condition_task:
+            op: EQUAL_TO
+            left: "{{tasks.pulse_gate.values.steady}}"
+            right: "true"
+
+        - task_key: lakebase_export
+          depends_on: [{task_key: steady, outcome: "true"}]
+          environment_key: lp
+          notebook_task:
+            notebook_path: ../src/notebooks/data/lakebase_export.py
+
+        # The daily job or a mission may be updating the pipeline right now; then this hour skips the update.
+        - task_key: pipeline_idle
+          depends_on: [{task_key: steady, outcome: "true"}]
+          condition_task:
+            op: EQUAL_TO
+            left: "{{tasks.pulse_gate.values.pipeline_idle}}"
+            right: "true"
+
+        - task_key: pipeline_refresh
+          depends_on: [{task_key: lakebase_export}, {task_key: pipeline_idle, outcome: "true"}]
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.medallion.id}
+
+        # One short warehouse wake-up per pulse (a few minutes with auto-stop).
+        - task_key: alert_live_orders
+          depends_on: [{task_key: lakebase_export}]
+          alert_task:
+            alert_id: ${resources.alerts.live_orders.id}
+            warehouse_id: ${resources.sql_warehouses.sql.id}
+            subscribers:
+              - user_name: ${var.notification_email}
+
+        - task_key: briefing_due
+          depends_on: [{task_key: steady, outcome: "true"}]
+          condition_task:
+            op: EQUAL_TO
+            left: "{{tasks.pulse_gate.values.briefing_due}}"
+            right: "true"
+
+        - task_key: genie_briefing
+          depends_on: [{task_key: briefing_due, outcome: "true"}]
+          environment_key: lp
+          notebook_task:
+            notebook_path: ../src/notebooks/ops/genie_briefing.py
+
+        - task_key: alert_genie_briefing
+          depends_on: [{task_key: genie_briefing}]
+          alert_task:
+            alert_id: ${resources.alerts.genie_briefing.id}
+            warehouse_id: ${resources.sql_warehouses.sql.id}
+            subscribers:
+              - user_name: ${var.notification_email}

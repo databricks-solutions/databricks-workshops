@@ -1,0 +1,15 @@
+# The setup that runs during deploy. `bundle deploy` runs the job `setup`
+# (resources/jobs.yml) and waits for it; a failed run fails the deploy, names the failed task, and runs again on the
+# next deploy. The Genie Agent (resources/genie.yml) is created after it, because Genie refuses tables that don't exist.
+# It doesn't run again on a redeploy unless the job changes, one of the files below does (new tables or a changed
+# metric view may be ones the Genie Agent reads), or the catalog does (the Genie Agent would otherwise point at tables
+# that don't exist in the new catalog yet; `on_value_change` needs Databricks CLI 1.30 or later).
+resources:
+  job_runs:
+    setup_run:
+      job_id: ${resources.jobs.setup.id}
+      lifecycle:
+        triggers:
+          - on_file_change: ../src/pipeline/*
+          - on_file_change: ../src/sql/metric_views/*
+          - on_value_change: ${var.catalog}

@@ -1,0 +1,70 @@
+# Steady pace (src/launchpad/pace.py, docs/BUDGET.md "Pace"): the two alerts the hourly pulse job evaluates
+# (resources/jobs.yml, launchpad-05-pulse). Like every Quickstart alert their own schedules are PAUSED: the job, not the
+# cron, evaluates them, so with the default lean pace they never run.
+resources:
+  alerts:
+    live_orders:
+      display_name: "Quickstart · Live orders stalled"
+      custom_summary: "Quickstart: the app took almost no orders in the last hour"
+      custom_description: >-
+        With steady pace the Ops Console app places a trickle of store orders in Lakebase during store hours (about
+        30 an hour), and the hourly pulse exports them to Delta. Fewer than 3 in the last hour means the app or
+        Lakebase stopped: open the app's Live orders page, and Compute → Apps for its logs. If you switched to steady
+        pace a few minutes before this check, it can fire once while the app warms up.
+      query_text: |-
+        SELECT count_if(created_at >= current_timestamp() - INTERVAL 60 MINUTES) AS orders_last_hour
+        FROM ${var.catalog}.${resources.schemas.launchpad.name}.lb_app_orders
+      warehouse_id: ${resources.sql_warehouses.sql.id}
+      parent_path: ${resources.dashboards.executive_dashboard.parent_path}  # dependency: the dashboard creates the folder first
+      evaluation:
+        comparison_operator: LESS_THAN
+        source:
+          name: orders_last_hour
+        threshold:
+          value:
+            double_value: 3
+        notification:
+          notify_on_ok: false
+          retrigger_seconds: 86400
+          subscriptions:
+            - user_email: ${var.notification_email}
+      schedule:
+        quartz_cron_schedule: "0 30 8 * * ?"
+        timezone_id: ${var.timezone}
+        pause_status: PAUSED
+
+    # The pulse evaluates this right after the Genie Agent answered the briefing questions (src/genie/briefing.json),
+    # so it triggers once a day and the email carries the answers ({{QUERY_RESULT_TABLE}} renders in email only).
+    genie_briefing:
+      display_name: "Quickstart · Genie morning briefing"
+      custom_summary: "Quickstart: your Genie morning briefing"
+      custom_description: >-
+        <p>Good morning. The Lakeshore Analyst Genie Agent answered today's briefing questions:</p>
+        {{QUERY_RESULT_TABLE}}
+        <p>Ask follow-ups in the Genie Agent (it's in your workspace folder e2e_quickstart), or change the questions
+        in src/genie/briefing.json. This email is sent because steady pace is on; to stop it, switch the pace setting to lean.</p>
+      query_text: |-
+        SELECT position AS n, question AS Question, answer AS Answer
+        FROM ${var.catalog}.${resources.schemas.launchpad.name}.genie_briefings
+        WHERE briefed_at >= current_timestamp() - INTERVAL 45 MINUTES
+        ORDER BY position
+      warehouse_id: ${resources.sql_warehouses.sql.id}
+      parent_path: ${resources.dashboards.executive_dashboard.parent_path}
+      evaluation:
+        comparison_operator: GREATER_THAN
+        source:
+          name: n
+          aggregation: COUNT
+        threshold:
+          value:
+            double_value: 0
+        empty_result_state: OK
+        notification:
+          notify_on_ok: false
+          retrigger_seconds: 3600
+          subscriptions:
+            - user_email: ${var.notification_email}
+      schedule:
+        quartz_cron_schedule: "0 45 8 * * ?"
+        timezone_id: ${var.timezone}
+        pause_status: PAUSED

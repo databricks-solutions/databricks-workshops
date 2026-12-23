@@ -1,0 +1,94 @@
+# FinOps resources.
+# The daily job runs the cost guard (src/notebooks/ops/cost_guard.py) and then evaluates these alerts via alert_task.
+# Alert schedules are PAUSED: the job, not the cron, evaluates them.
+resources:
+  dashboards:
+    # bundle resource keys are unique across all resource types, hence finops_dashboard (state key stays `finops`)
+    finops_dashboard:
+      display_name: "Quickstart · FinOps & Spend"
+      file_path: ../src/dashboards/finops.lvdash.json
+      warehouse_id: ${resources.sql_warehouses.sql.id}
+      parent_path: /Workspace/Users/${workspace.current_user.userName}/e2e_quickstart
+      embed_credentials: true
+      # the dashboard SQL uses unqualified fin_* names; these make them resolve to the demo schema
+      dataset_catalog: ${var.catalog}
+      dataset_schema: ${resources.schemas.launchpad.name}
+
+  alerts:
+    spend_50:
+      display_name: "Quickstart · Spend 50%"
+      custom_summary: "Quickstart demo spend reached 50% of its spend limit"
+      query_text: >-
+        SELECT coalesce(sum(usd), 0) / ${var.budget_usd} AS spend_pct
+        FROM ${var.catalog}.${resources.schemas.launchpad.name}.fin_usage_daily
+        WHERE attributed_by <> 'none'
+      warehouse_id: ${resources.sql_warehouses.sql.id}
+      parent_path: ${resources.dashboards.finops_dashboard.parent_path}  # dependency: the dashboard creates the folder first
+      evaluation:
+        comparison_operator: GREATER_THAN_OR_EQUAL
+        source:
+          name: spend_pct
+        threshold:
+          value:
+            double_value: 0.5
+        notification:
+          notify_on_ok: false
+          retrigger_seconds: 86400
+          subscriptions:
+            - user_email: ${var.notification_email}
+      schedule:
+        quartz_cron_schedule: "0 30 6 * * ?"
+        timezone_id: ${var.timezone}
+        pause_status: PAUSED
+
+    spend_80:
+      display_name: "Quickstart · Spend 80%"
+      custom_summary: "Quickstart demo spend reached 80% of its spend limit: review the FinOps dashboard"
+      query_text: >-
+        SELECT coalesce(sum(usd), 0) / ${var.budget_usd} AS spend_pct
+        FROM ${var.catalog}.${resources.schemas.launchpad.name}.fin_usage_daily
+        WHERE attributed_by <> 'none'
+      warehouse_id: ${resources.sql_warehouses.sql.id}
+      parent_path: ${resources.dashboards.finops_dashboard.parent_path}  # dependency: the dashboard creates the folder first
+      evaluation:
+        comparison_operator: GREATER_THAN_OR_EQUAL
+        source:
+          name: spend_pct
+        threshold:
+          value:
+            double_value: 0.8
+        notification:
+          notify_on_ok: false
+          retrigger_seconds: 86400
+          subscriptions:
+            - user_email: ${var.notification_email}
+      schedule:
+        quartz_cron_schedule: "0 30 6 * * ?"
+        timezone_id: ${var.timezone}
+        pause_status: PAUSED
+
+    spend_100:
+      display_name: "Quickstart · Spend 100%"
+      custom_summary: "Quickstart demo spend reached its spend limit: the cost guard enters safe mode at 90%"
+      query_text: >-
+        SELECT coalesce(sum(usd), 0) / ${var.budget_usd} AS spend_pct
+        FROM ${var.catalog}.${resources.schemas.launchpad.name}.fin_usage_daily
+        WHERE attributed_by <> 'none'
+      warehouse_id: ${resources.sql_warehouses.sql.id}
+      parent_path: ${resources.dashboards.finops_dashboard.parent_path}  # dependency: the dashboard creates the folder first
+      evaluation:
+        comparison_operator: GREATER_THAN_OR_EQUAL
+        source:
+          name: spend_pct
+        threshold:
+          value:
+            double_value: 1.0
+        notification:
+          notify_on_ok: false
+          retrigger_seconds: 86400
+          subscriptions:
+            - user_email: ${var.notification_email}
+      schedule:
+        quartz_cron_schedule: "0 30 6 * * ?"
+        timezone_id: ${var.timezone}
+        pause_status: PAUSED

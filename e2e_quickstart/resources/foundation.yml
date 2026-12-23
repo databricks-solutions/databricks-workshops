@@ -1,0 +1,30 @@
+# Foundation: the demo schema and its volumes. All demo data lives here; TEARDOWN drops it (CASCADE).
+resources:
+  schemas:
+    launchpad:
+      catalog_name: ${var.catalog}
+      name: launchpad
+      comment: "Databricks End-to-End Quickstart (Lakeshore Outfitters). Created by the Quickstart bundle; remove with the TEARDOWN notebook."
+      properties:
+        launchpad: ${var.demo_id}
+        launchpad_module: foundation
+
+  volumes:
+    landing:
+      catalog_name: ${var.catalog}
+      schema_name: ${resources.schemas.launchpad.name}
+      name: landing
+      volume_type: MANAGED
+      comment: "Raw landing zone: synthetic JSON/CSV files picked up by Auto Loader."
+    reports:
+      catalog_name: ${var.catalog}
+      schema_name: ${resources.schemas.launchpad.name}
+      name: reports
+      volume_type: MANAGED
+      comment: "Generated reports (Warehouse Fit, daily briefs)."
+    state:
+      catalog_name: ${var.catalog}
+      schema_name: ${resources.schemas.launchpad.name}
+      name: state
+      volume_type: MANAGED
+      comment: "Quickstart state file (resource registry, missions) and app heartbeat."

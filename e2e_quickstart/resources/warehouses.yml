@@ -1,0 +1,48 @@
+# Warehousing: the same t-shirt size (Small) on both engines so the Warehouse Fit comparison is apples-to-apples.
+# Both auto-stop quickly and are capped at one cluster, so the most either can use is about 12 DBU per hour.
+resources:
+  sql_warehouses:
+    sql:
+      name: Quickstart Serverless SQL
+      lifecycle:
+        # Wait for the schema: a second copy in the same workspace then fails on the existing schema before it
+        # creates anything else (one copy per workspace).
+        depends_on:
+          - resource: schemas.launchpad
+      warehouse_type: PRO
+      enable_serverless_compute: true
+      enable_photon: true
+      cluster_size: ${var.sql_warehouse_size}
+      min_num_clusters: 1
+      max_num_clusters: 1
+      auto_stop_mins: ${var.sql_auto_stop_mins}
+      spot_instance_policy: COST_OPTIMIZED
+      channel:
+        name: CHANNEL_NAME_CURRENT
+      tags:
+        custom_tags:
+          - key: launchpad
+            value: ${var.demo_id}
+          - key: launchpad_module
+            value: warehousing
+
+    # Lakehouse//RT. The bundle schema only knows PRO/CLASSIC, so validate prints a warning for REALTIME; the API
+    # accepts it. RT warehouses are created STOPPED and auto-resume on the first query.
+    rt:
+      name: Quickstart Lakehouse RT
+      lifecycle:
+        # Wait for the schema: a second copy in the same workspace then fails on the existing schema before it
+        # creates anything else (one copy per workspace).
+        depends_on:
+          - resource: schemas.launchpad
+      warehouse_type: REALTIME
+      enable_serverless_compute: true
+      cluster_size: ${var.rt_warehouse_size}
+      max_num_clusters: 1
+      auto_stop_mins: ${var.rt_auto_stop_mins}
+      tags:
+        custom_tags:
+          - key: launchpad
+            value: ${var.demo_id}
+          - key: launchpad_module
+            value: realtime
