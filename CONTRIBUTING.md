@@ -78,8 +78,8 @@ Open in Databricks deploys the default target without asking anything:
   use `performance_target: STANDARD` unless a person waits on them during deploy (then prefer a SQL warehouse task).
 - Pipelines set `serverless: true`. Schedules start paused (`presets.trigger_pause_status: PAUSED`, and
   `pause_status: PAUSED` on alert schedules).
-- Models: only those in `ALLOWED_MODELS` in `scripts/check_workshops.py`, the cheapest that does the job and that
-  isn't legacy or deprecated. Call `ai_query()` on a few rows: pick the rows first (`LIMIT` in a CTE), then call it.
+- Models: the cheapest that does the job and that isn't legacy or deprecated. Call `ai_query()` on a few rows: pick
+  the rows first (`LIMIT` in a CTE), then call it.
 - Anything that bills while idle (model serving or vector search endpoints, apps, Lakebase) must be stated in the
   README.
 
@@ -87,8 +87,9 @@ Open in Databricks deploys the default target without asking anything:
 
 Nothing a workshop needs may go beyond what a Free Edition or trial workspace gives the person who signed up: no
 workspace admin rights, no `CREATE CATALOG`, no classic compute, no account console. Free Edition limits: one SQL
-warehouse (2X-Small), 5 concurrent job tasks per account, a daily compute quota and a reduced set of models. Put any
-extra requirement in the workshop's README and in [USER_GUIDE.md](USER_GUIDE.md).
+warehouse (2X-Small), 5 concurrent job tasks per account, a daily compute quota and a reduced set of models. A trial
+created with a work email serves every pay-per-token model available in its cloud and region, so a model Free Edition
+lacks is an extra requirement. Put any extra requirement in the workshop's README and in [USER_GUIDE.md](USER_GUIDE.md).
 
 ## Where things go
 
