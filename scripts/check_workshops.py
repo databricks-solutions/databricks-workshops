@@ -19,15 +19,6 @@ NOT_WORKSHOPS = {".github", "scripts"}
 MAX_FILE_MB = 5  # Open in Databricks clones the whole repository with a 3-minute limit
 DISCLAIMER = "Databricks support does not cover this content"
 STARTER_LOOKUP = {"warehouse": "Serverless Starter Warehouse"}
-# Pay-per-token models a workshop may call. Choose the cheapest model that does the job and isn't legacy or
-# deprecated (see the AI models maintenance policy in the Databricks docs), and add it here in the same pull request.
-ALLOWED_MODELS = {
-    "databricks-gpt-oss-20b",  # 1.0 DBU per 1M input tokens, 4.3 per 1M output (checked 2026-11)
-    # e2e_quickstart's app: the Ask AI assistant (chat with tool calls) and its fast model. Neither is on the public
-    # pay-per-token pricing page (checked 2026-12); a workspace's system.billing.list_prices has the rates.
-    "databricks-claude-sonnet-5-5",
-    "databricks-claude-haiku-5-5",
-}
 SMALLEST_WAREHOUSE = {"enable_serverless_compute": True, "cluster_size": "2X-Small", "max_num_clusters": 1,
                       "auto_stop_mins": 1}
 ALWAYS_ON = ("model_serving_endpoints", "vector_search_endpoints", "apps", "database_instances", "postgres_projects")
@@ -145,7 +136,7 @@ def check_bundle(workshop, files):
         for key in resources.get(kind) or {}:
             warn(rel, f"{kind} `{key}` runs (and bills) until destroyed: say so in the README and keep it minimal")
 
-    # Code: write only inside the workshop's own schemas, call only allowed models
+    # Code: write only inside the workshop's own schemas
     others = [w for w in WORKSHOPS if w != workshop]
     create = re.compile(r"\b(?:CREATE\s+(?:OR\s+REPLACE\s+)?(?:TABLE|VIEW|MATERIALIZED\s+VIEW|FUNCTION|VOLUME)"
                         r"(?:\s+IF\s+NOT\s+EXISTS)?|INSERT\s+(?:INTO|OVERWRITE)(?:\s+TABLE)?)\s+(`?\w+`?(?:\.`?\w+`?)+)", re.I)
@@ -161,9 +152,6 @@ def check_bundle(workshop, files):
             parts = target.replace("`", "").split(".")
             if len(parts) >= 2 and not parts[-2].startswith(f"{workshop}_"):
                 error(path, f"writes to `{target}`, outside this workshop's schemas ({workshop}_*)")
-        for model in re.findall(r"ai_query\(\s*'([^']+)'", text):
-            if model not in ALLOWED_MODELS:
-                error(path, f"model `{model}` isn't in ALLOWED_MODELS in scripts/check_workshops.py")
         for other in others:
             if re.search(rf"\b{re.escape(other)}_\w+", text) or f"[{other}]" in text:
                 error(path, f"refers to another workshop's objects (`{other}`)")

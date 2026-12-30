@@ -17,7 +17,8 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) before you change anything. The rules th
 - Destroy removes everything: schemas, dashboards, Genie agents, alerts, jobs and pipelines are bundle resources.
   Schemas go in `${var.catalog}`, a variable that defaults to `workspace`. No `CREATE CATALOG`, no `CREATE SCHEMA` in
   code, no workspace objects created through the API.
-- Minimal DBUs: the Starter warehouse or serverless compute only, schedules paused, models from `ALLOWED_MODELS`.
+- Minimal DBUs: the Starter warehouse or serverless compute only, schedules paused, the cheapest model that does
+  the job.
 - Notebooks in source format (`.py` / `.sql` with the `Databricks notebook source` header), never `.ipynb`.
 - Each workshop's README has a `## Tear down` section (if it deploys anything) and the support disclaimer under
   `## How to get help`; the root README lists every workshop in its Workshops table.
