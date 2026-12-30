@@ -25,12 +25,12 @@
 # MAGIC ---
 # MAGIC ### How to run
 # MAGIC 1. Keep the default **Serverless** compute. Genie runs on a **Serverless or Pro SQL warehouse** in your workspace (the notebook finds one for you).
-# MAGIC 2. A **workspace admin** enables these on the **Previews** page (profile menu → *Previews*): **Lakeflow AI Function Task** (Beta — the job's parse / classify / extract tasks), **`ai_decide`** (Beta) and **`ai_gen`** (Public Preview). **If any AI Function cell fails, this is the first thing to check** — ask your admin to turn these previews on.
+# MAGIC 2. A **workspace admin** enables these on the **Previews** page (profile menu → *Previews*): **Lakeflow AI Function Task** (Beta — the job's parse / classify / extract tasks) and **`ai_gen`** (Public Preview). **`ai_decide`** is generally available (GA); in a workspace with the compliance security profile, also check the **Previews** page for **AI Decide**. **If any AI Function cell fails, this is the first thing to check** — ask your admin to turn these previews on.
 # MAGIC 3. Run the **Setup** steps (**S.1–S.3**) and set the widgets (`catalog`, `schema`, …) to a location where you can create tables and a volume. Then either **Run all** (about 50 minutes, mostly the job runs in steps 4.2 and 9.2), or — better for learning — run section by section: sections end with a **🛠 Try it yourself** exercise, and in Part 3 with a **💬 Ask Genie** cell. *(Step 0.9 starts parsing in the background; Run all then builds the full job — schedule paused — and runs it twice: the backfill in step 4.2 and a daily run in step 9.2.)*
 # MAGIC 4. **Every section and cell is numbered** (S.1, 0.1, 1.1 …) — look for the number in each cell's title.
 # MAGIC 5. **New to some of the code?** Ask **Genie Code** to explain any cell: click into it, open Genie Code and type `/explain` (or ask *"what does this cell do?"*).
 # MAGIC
-# MAGIC > ⚠️ **If an AI Function cell fails** (e.g. *function not found* / *not enabled*), a **workspace admin** needs to turn on the previews: profile menu → **Previews** → **Lakeflow AI Function Task** and the **AI Functions** previews, including **`ai_decide`** (Beta) and **`ai_gen`**. Then re-run the failed cell.
+# MAGIC > ⚠️ **If an AI Function cell fails** (e.g. *function not found* / *not enabled*), a **workspace admin** needs to turn on the previews: profile menu → **Previews** → **Lakeflow AI Function Task** and the **AI Functions** preview for **`ai_gen`** (in a workspace with the compliance security profile, also check **AI Decide**). Then re-run the failed cell.
 # MAGIC
 # MAGIC > **No documents? No problem.** Section 0 (steps 0.1–0.2) generates a realistic, fully synthetic inbox: ~85 emails and ~70 PDF attachments from fictitious customers and suppliers, plus a small batch of *today's mail* delivered in step 9.1. **Have your own?** See *"Bring your own data"* (step 0.8) — land your attachments in a volume and every downstream cell keeps working.
 # MAGIC
@@ -1896,7 +1896,7 @@ display(spark.createDataFrame([(f, None if v is None else str(v), float(c) if c 
 # MAGIC * **4.1** generates one small notebook per notebook task (in a subfolder next to this notebook) and creates or updates the job. Re-running 4.1 overwrites those notebooks and the job settings; the current `price_tolerance_pct` and `confidence_threshold` widget values become the job's parameter defaults.
 # MAGIC * **4.2** runs the job **now** as the **one-time backfill** — the first run of each AI Function task processes **everything**: all 45 days of mail. If the parsing run from step 0.9 is still going, this run queues behind it, then the parse task only picks up anything new. *Expect about 10 minutes once the parsing from step 0.9 has finished (with Run all, nothing overlaps, so it waits up to ~20 more minutes for that run); later daily runs process only new mail in about 10 minutes.*
 # MAGIC
-# MAGIC > ⚠️ **If an AI Function cell fails** (e.g. *function not found* / *not enabled*), a **workspace admin** needs to turn on the previews: profile menu → **Previews** → the **AI Functions** previews (including **`ai_decide`** and **`ai_gen`**) and **Lakeflow AI Function Task**. The AI Function tasks need **Lakeflow AI Function Task** (Beta); without it, step 4.1 fails with an *unknown task type* error.
+# MAGIC > ⚠️ **If an AI Function cell fails** (e.g. *function not found* / *not enabled*), a **workspace admin** needs to turn on the previews: profile menu → **Previews** → the **AI Functions** preview for **`ai_gen`** and **Lakeflow AI Function Task** (`ai_decide` is generally available; in a workspace with the compliance security profile, also check **AI Decide**). The AI Function tasks need **Lakeflow AI Function Task** (Beta); without it, step 4.1 fails with an *unknown task type* error.
 
 # COMMAND ----------
 
@@ -2622,7 +2622,7 @@ ask("Where were we billed more than we received or more than our PO price, and b
 # MAGIC %md
 # MAGIC ## 8. Decide what to do — `ai_decide` — and draft the reply — `ai_gen`
 # MAGIC
-# MAGIC An exception list is only useful if someone acts on it. **`ai_decide`** *(Beta)* evaluates each exception against questions **you** define, in three styles — all in one call (step 8.1, the `decide_exceptions` task):
+# MAGIC An exception list is only useful if someone acts on it. **`ai_decide`** *(generally available)* evaluates each exception against questions **you** define, in three styles — all in one call (step 8.1, the `decide_exceptions` task):
 # MAGIC
 # MAGIC | Question | Type | Returns |
 # MAGIC |---|---|---|
@@ -2632,7 +2632,7 @@ ask("Where were we billed more than we received or more than our PO price, and b
 # MAGIC
 # MAGIC Then **`ai_gen`** (step 8.3, the `draft_replies` task) drafts the email for every exception that needs a person — to the supplier, the customer, or (for suspected payment fraud) to **internal AP security, never the sender**. People review and send; nobody starts from a blank page. *These run as notebook tasks because `ai_decide` and `ai_gen` aren't AI Function task types.*
 # MAGIC
-# MAGIC > ⚠️ `ai_decide` is in **Beta** and `ai_gen` in **Public Preview** — if these cells fail with *function not found*, ask a workspace admin to enable them on the **Previews** page.
+# MAGIC > ⚠️ `ai_decide` is generally available (GA); `ai_gen` is in **Public Preview** — if these cells fail with *function not found*, ask a workspace admin to enable `ai_gen` on the **Previews** page (and, in a workspace with the compliance security profile, to check **AI Decide** there too).
 
 # COMMAND ----------
 

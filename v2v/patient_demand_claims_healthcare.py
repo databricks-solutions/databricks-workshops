@@ -23,7 +23,7 @@
 # MAGIC ---
 # MAGIC ### How to run
 # MAGIC 1. Keep the default **Serverless** compute. Steps that use `ai_forecast` / `ai_detect_anomalies` (which run on Databricks SQL) automatically send their SQL to a **Serverless or Pro SQL warehouse** in your workspace.
-# MAGIC 2. A **workspace admin** enables **Predictive AI Functions** (Beta) and **AI Forecast V2** on the **Previews** page (profile menu → *Previews*). **If any AI Function cell fails, this is the first thing to check** — ask your admin to turn these previews on.
+# MAGIC 2. A **workspace admin** enables **Predictive AI Functions** (Beta — `ai_detect_anomalies`, `ai_predict_class`) on the **Previews** page (profile menu → *Previews*). `ai_forecast` v2 and `ai_top_drivers` are generally available (GA); some workspaces, such as those with the compliance security profile, also need **AI Forecast V2** turned on. **If any AI Function cell fails, this is the first thing to check** — ask your admin to turn these previews on.
 # MAGIC 3. Run the **Setup** steps (**S.1–S.3**) and set the widgets (`catalog`, `schema`, …) to a location where you can create tables. Then either **Run all** (about 7 minutes), or — better for learning — run section by section: each step ends with a **💬 Ask Genie** cell and a **🛠 Try it yourself** exercise.
 # MAGIC 4. **Every section and cell is numbered** (S.1, 0.1, 1.1 …) — look for the number in each cell's title.
 # MAGIC 5. **New to some of the code?** Ask **Genie Code** to explain any cell: click into it, open Genie Code and type `/explain` (or ask *"what does this cell do?"*).
@@ -815,9 +815,9 @@ ask("Which site had the highest average daily patient volume over the last 30 da
 # MAGIC
 # MAGIC One SQL call fits a forecast for **every series** (16 site/unit/shift combinations here — it works the same for thousands). Version 2 uses a **time-series foundation model** with built-in **US holiday effects** and **non-negative** forecasts, and returns prediction intervals you can staff against.
 # MAGIC
-# MAGIC *If AI Forecast V2 isn't enabled in this workspace yet, the cell automatically falls back to version 1 so the rest of the notebook still runs — check the `model_version` column.*
+# MAGIC *`ai_forecast` v2 is generally available (GA). If your workspace can't run it yet (some workspaces, such as those with the compliance security profile, need a workspace admin to turn on **AI Forecast V2** on the **Previews** page), the cell automatically falls back to version 1 so the rest of the notebook still runs — check the `model_version` column.*
 # MAGIC
-# MAGIC > ⚠️ **If an AI Function cell fails** (e.g. *function not found* / *not enabled*), a **workspace admin** needs to turn on the previews: profile menu → **Previews** → enable **Predictive AI Functions** (Beta) and **AI Forecast V2**. Then re-run the failed cell.
+# MAGIC > ⚠️ `ai_forecast` v2 is generally available (GA). **If an AI Function cell fails** (e.g. *function not found* / *not enabled*), a **workspace admin** may still need to turn on **AI Forecast V2**: profile menu → **Previews** (some workspaces, such as those with the compliance security profile, still need it). Then re-run the failed cell.
 # MAGIC
 # MAGIC > **Going further:** V2 also accepts **covariates** (`covariate_col`) — e.g. scheduled elective surgeries or booked appointments for future dates, weather, or local flu-positivity rates.
 
@@ -1191,7 +1191,7 @@ ask("How many no-shows should we expect each day next week?", before=('Step 3 (n
 # MAGIC
 # MAGIC *Expected finding in the synthetic data:* the increase is concentrated in **Medicaid** patients who live **far from the clinic** and come **in person** — consistent with the transport-vendor change planted in the generator. Note it also surfaces the **pairs** (e.g. `payer=Medicaid` + `visit_mode=in person`) — the interaction a pivot table rarely finds. In real life, this is the insight that sends you to the NEMT contract, not to the scheduling team.
 # MAGIC
-# MAGIC > ⚠️ **If an AI Function cell fails** (e.g. *function not found* / *not enabled*), a **workspace admin** needs to turn on the previews: profile menu → **Previews** → enable **Predictive AI Functions** (Beta) and **AI Forecast V2**. Then re-run the failed cell.
+# MAGIC > ⚠️ `ai_top_drivers` is generally available (GA). **If an AI Function cell fails** (e.g. *function not found* / *not enabled*), a **workspace admin** may still need to turn on **Predictive AI Functions**: profile menu → **Previews** (some workspaces, such as those with the compliance security profile, still need it). Then re-run the failed cell.
 
 # COMMAND ----------
 
@@ -1706,4 +1706,4 @@ ask(question)
 # MAGIC
 # MAGIC **Docs:** [ai_forecast](https://docs.databricks.com/aws/en/sql/language-manual/functions/ai_forecast) · [ai_detect_anomalies](https://docs.databricks.com/aws/en/sql/language-manual/functions/ai_detect_anomalies) · [ai_predict_class](https://docs.databricks.com/aws/en/sql/language-manual/functions/ai_predict_class) · [ai_top_drivers](https://docs.databricks.com/aws/en/sql/language-manual/functions/ai_top_drivers) · [AI Functions overview](https://docs.databricks.com/aws/en/large-language-models/ai-functions) · [Genie](https://docs.databricks.com/aws/en/genie/)
 # MAGIC
-# MAGIC <sub>Predictive AI Functions (`ai_predict_class`, `ai_detect_anomalies`, `ai_top_drivers`) are in Beta. Review your organization's compliance requirements (e.g. HIPAA, compliance security profile) before using them with PHI. All data in this notebook is synthetic.</sub>
+# MAGIC <sub>`ai_predict_class` and `ai_detect_anomalies` are in Beta; `ai_forecast` v2 and `ai_top_drivers` are generally available (GA). Review your organization's compliance requirements (e.g. HIPAA, compliance security profile) before using them with PHI. All data in this notebook is synthetic.</sub>

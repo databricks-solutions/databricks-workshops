@@ -23,7 +23,7 @@
 # MAGIC ---
 # MAGIC ### How to run
 # MAGIC 1. Keep the default **Serverless** compute. Steps that use `ai_forecast`, `ai_detect_anomalies` or `ai_top_drivers` (which run on Databricks SQL) automatically send their SQL to a **Serverless or Pro SQL warehouse** in your workspace (the notebook finds one for you).
-# MAGIC 2. A **workspace admin** enables these on the **Previews** page (profile menu → *Previews*): **Predictive AI Functions** (Beta — `ai_forecast` v2, `ai_detect_anomalies`, `ai_top_drivers`) and the **AI Functions** previews (for `ai_gen`). **If any AI Function cell fails, this is the first thing to check.**
+# MAGIC 2. A **workspace admin** enables these on the **Previews** page (profile menu → *Previews*): **Predictive AI Functions** (Beta — `ai_detect_anomalies`) and the **AI Functions** previews (for `ai_gen`). `ai_forecast` v2 and `ai_top_drivers` are generally available (GA); some workspaces, such as those with the compliance security profile, also need **AI Forecast V2** turned on. **If any AI Function cell fails, this is the first thing to check.**
 # MAGIC 3. Run **S.0–S.3** and set the widgets (`catalog`, `schema`, …) to a location where you can create tables. Then either **Run all** (about 15–20 minutes), or — better for learning — run section by section: each section ends with a **💬 Ask Genie** cell and a **🛠 Try it yourself** exercise.
 # MAGIC 4. **Every section and cell is numbered** (S.1, 0.1, 1.1 …) — look for the number in each cell's title.
 # MAGIC 5. **New to some of the code?** Ask **Genie Code** to explain any cell: click into it, open Genie Code and type `/explain` (or ask *"what does this cell do?"*).
@@ -1293,7 +1293,7 @@ else:
 # MAGIC | 1.1–1.2 | Forecast **every SKU × location** series, conditioned on the promotion calendar and commodity / freight outlook | `ai_forecast` v2 with future covariates → `demand_forecast` |
 # MAGIC | 1.3–1.4 | **Can we trust it?** Backtest it and log MAPE, RMSE, bias and interval coverage by category and location | `ai_forecast` + **MLflow** |
 # MAGIC
-# MAGIC > ⚠️ **If an AI Function cell fails** (e.g. *function not found* / *not enabled*), a **workspace admin** needs to turn on **Predictive AI Functions** (Beta) on the **Previews** page. Then re-run the failed cell.
+# MAGIC > ⚠️ `ai_forecast` v2 is generally available (GA). **If an AI Function cell fails** (e.g. *function not found* / *not enabled*), a **workspace admin** may still need to turn on **AI Forecast V2** on the **Previews** page (some workspaces, such as those with the compliance security profile, still need it). Then re-run the failed cell.
 
 # COMMAND ----------
 
@@ -1307,7 +1307,7 @@ else:
 # MAGIC * **Missing history days → 0:** `ai_forecast` v2 doesn't materialize zeros for days with no orders, so the grid fills them (sparse-data best practice).
 # MAGIC * **Pre-aggregation with `GROUP BY`:** guarantees one row per (`demand_date`, `sku`, `location_id`) even if a source has several orders a day.
 # MAGIC
-# MAGIC *If AI Forecast v2 isn't enabled in this workspace yet, the cell falls back to version 1 (no covariates) so the rest of the notebook still runs — check the `model_version` column.*
+# MAGIC *`ai_forecast` v2 is generally available (GA). If your workspace can't run it yet (some workspaces, such as those with the compliance security profile, need a workspace admin to turn on **AI Forecast V2** on the **Previews** page), the cell falls back to version 1 (no covariates) so the rest of the notebook still runs — check the `model_version` column.*
 
 # COMMAND ----------
 

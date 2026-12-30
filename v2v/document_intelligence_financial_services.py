@@ -25,12 +25,12 @@
 # MAGIC ---
 # MAGIC ### How to run
 # MAGIC 1. Keep the default **Serverless** compute (environment version **4 or later** — check the **Environment** side panel). The Job's AI Function tasks run on **serverless**; its SQL tasks and Genie use a **Serverless or Pro SQL warehouse** in your workspace.
-# MAGIC 2. A **workspace admin** enables two Beta previews on the **Previews** page (profile menu → *Previews*): **Lakeflow AI Function Task** (the native *Document intelligence* task types) and **AI Decide** (`ai_decide`). `ai_parse_document`, `ai_classify` and `ai_extract` must be available in your [region](https://docs.databricks.com/aws/en/large-language-models/ai-functions). **If a step fails, this is the first thing to check.**
+# MAGIC 2. A **workspace admin** enables one Beta preview on the **Previews** page (profile menu → *Previews*): **Lakeflow AI Function Task** (the native *Document intelligence* task types). `ai_decide`, `ai_parse_document`, `ai_classify` and `ai_extract` are generally available (GA) and must be available in your [region](https://docs.databricks.com/aws/en/large-language-models/ai-functions). In a workspace with the compliance security profile, also check the **Previews** page for **AI Decide** (`ai_decide`). **If a step fails, this is the first thing to check.**
 # MAGIC 3. Run the **Setup** steps (**S.1–S.3**) and set the widgets (`catalog`, `schema`, …) to a location where you can create tables, volumes and jobs. Then either **Run all** (about 25 minutes: the backfill Job run is ~11, the daily run ~7 — each AI Function task has a couple of minutes of start-up), or — better for learning — run section by section: sections end with a **💬 Ask Genie** cell and a **🛠 Try it yourself** exercise.
 # MAGIC 4. **Every section and cell is numbered** (S.1, 0.1, 1.1 …) — look for the number in each cell's title.
 # MAGIC 5. **New to some of the code?** Ask **Genie Code** to explain any cell: click into it, open Genie Code and type `/explain` (or ask *"what does this cell do?"*).
 # MAGIC
-# MAGIC > ⚠️ **If a step fails** (e.g. *Document intelligence task type not available*, *function not found* / *not enabled*), a **workspace admin** needs to turn on the previews: profile menu → **Previews** → enable **Lakeflow AI Function Task** and **AI Decide** (`ai_decide`). Also confirm the serverless **environment version is 4 or later**. For a failed **Job task**, open the run from step 2.3, click the red task to see its error, fix it and click **Repair run** — only the failed task (and what depends on it) re-runs.
+# MAGIC > ⚠️ **If a step fails** (e.g. *Document intelligence task type not available*, *function not found* / *not enabled*), a **workspace admin** needs to turn on the preview: profile menu → **Previews** → enable **Lakeflow AI Function Task** (in a workspace with the compliance security profile, also check **AI Decide**). Also confirm the serverless **environment version is 4 or later**. For a failed **Job task**, open the run from step 2.3, click the red task to see its error, fix it and click **Repair run** — only the failed task (and what depends on it) re-runs.
 # MAGIC
 # MAGIC > **No documents? No problem.** Section 0 generates realistic, fully synthetic PDF packets (no real customer data) plus matching system-of-record tables — with a few **planted problems** for the AI to find. **Have your own documents?** See *"Bring your own documents"* (step 0.11).
 # MAGIC
@@ -2247,7 +2247,7 @@ ask("Which document types and fields have the most mismatches against the system
 # MAGIC
 # MAGIC Decisions are cached by a **hash of the facts**: an exception is only sent to `ai_decide` again if its facts change. **8.2–8.4** roll the verdicts up into a packet decision (**straight-through / review / hold**) and a work queue; **8.5–8.6** score them against the answer key.
 # MAGIC
-# MAGIC > ⚠️ **If an AI Function cell fails** (e.g. *function not found* / *not enabled*), a **workspace admin** needs to turn on the preview: profile menu → **Previews** → enable **AI Decide** (`ai_decide`, Beta). Then re-run the failed cell.
+# MAGIC > ⚠️ `ai_decide` is generally available (GA). **If an AI Function cell fails** (e.g. *function not found* / *not enabled*), check that AI Functions are available in your [region](https://docs.databricks.com/aws/en/large-language-models/ai-functions). In a workspace with the compliance security profile, also ask a **workspace admin** to check **AI Decide**: profile menu → **Previews**. Then re-run the failed cell.
 
 # COMMAND ----------
 
@@ -2526,4 +2526,4 @@ ask(question)
 # MAGIC
 # MAGIC **Docs:** [ai_parse_document](https://docs.databricks.com/aws/en/sql/language-manual/functions/ai_parse_document) · [ai_classify](https://docs.databricks.com/aws/en/sql/language-manual/functions/ai_classify) · [ai_extract](https://docs.databricks.com/aws/en/sql/language-manual/functions/ai_extract) · [ai_decide](https://docs.databricks.com/aws/en/sql/language-manual/functions/ai_decide) · [AI Functions overview](https://docs.databricks.com/aws/en/large-language-models/ai-functions) · [Lakeflow Jobs](https://docs.databricks.com/aws/en/jobs/) · [Genie](https://docs.databricks.com/aws/en/genie/)
 # MAGIC
-# MAGIC <sub>`ai_decide` is in Beta. Review your organization's compliance requirements (e.g. GLBA, NYDFS Part 500, SOC 2, model-risk management / SR 11-7) before using AI Functions on customer data, and keep a human in the loop for credit, investment and claim decisions. All data in this notebook is synthetic.</sub>
+# MAGIC <sub>`ai_decide` is generally available (GA). Review your organization's compliance requirements (e.g. GLBA, NYDFS Part 500, SOC 2, model-risk management / SR 11-7) before using AI Functions on customer data, and keep a human in the loop for credit, investment and claim decisions. All data in this notebook is synthetic.</sub>

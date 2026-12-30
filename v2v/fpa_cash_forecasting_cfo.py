@@ -21,7 +21,7 @@
 # MAGIC ---
 # MAGIC ### How to run
 # MAGIC 1. Keep the default **Serverless** compute. Steps that use `ai_forecast`, `ai_detect_anomalies` or `ai_top_drivers` (which run on Databricks SQL) automatically send their SQL to a **Serverless or Pro SQL warehouse** in your workspace (the notebook finds one for you).
-# MAGIC 2. A **workspace admin** enables these on the **Previews** page (profile menu → *Previews*): **Predictive AI Functions** (Beta — `ai_forecast` v2, `ai_detect_anomalies`, `ai_top_drivers`, `ai_predict_value`), **Lakeflow AI Function Task** (Beta — the contract-reading job), and the **AI Functions** previews for `ai_decide` and `ai_gen`. **If any AI Function cell fails, this is the first thing to check.**
+# MAGIC 2. A **workspace admin** enables these on the **Previews** page (profile menu → *Previews*): **Predictive AI Functions** (Beta — `ai_detect_anomalies`, `ai_predict_value`), **Lakeflow AI Function Task** (Beta — the contract-reading job), and the **AI Functions** preview for `ai_gen`. `ai_forecast` v2, `ai_top_drivers` and `ai_decide` are generally available (GA) and need no preview in most workspaces. Workspaces with the compliance security profile may still need **AI Forecast V2** turned on; if `ai_decide` fails there with *function not found*, also check the **Previews** page for **AI Decide**. **If any AI Function cell fails, this is the first thing to check.**
 # MAGIC 3. Run **S.0–S.3** and set the widgets (`catalog`, `schema`, …) to a location where you can create tables. Then either **Run all** (about 45 minutes — mostly the contract-reading job, which starts in the background in step 0.8), or — better for learning — run section by section: each section ends with a **💬 Ask Genie** cell and a **🛠 Try it yourself** exercise.
 # MAGIC 4. **Every section and cell is numbered** (S.1, 0.1, 1.1 …) — look for the number in each cell's title.
 # MAGIC 5. **New to some of the code?** Ask **Genie Code** to explain any cell: click into it, open Genie Code and type `/explain` (or ask *"what does this cell do?"*).
@@ -1424,7 +1424,7 @@ ask("Which 5 customers had the highest invoiced revenue over the last 12 months,
 # MAGIC | 1.8 | Write the **variance commentary** for the CFO pack | `ai_query` → `variance_commentary` |
 # MAGIC | 1.9–1.10 | **Can we trust the forecast?** Backtest it and log MAPE and interval coverage | `ai_forecast` + **MLflow** |
 # MAGIC
-# MAGIC > ⚠️ **If an AI Function cell fails** (e.g. *function not found* / *not enabled*), a **workspace admin** needs to turn on **Predictive AI Functions** (Beta) on the **Previews** page. Then re-run the failed cell.
+# MAGIC > ⚠️ **If an AI Function cell fails** (e.g. *function not found* / *not enabled*), a **workspace admin** needs to turn on **Predictive AI Functions** (Beta, for `ai_detect_anomalies`) on the **Previews** page. Then re-run the failed cell. `ai_top_drivers` and `ai_forecast` v2 are generally available (GA); only some workspaces, such as those with the compliance security profile, also need **AI Forecast V2** turned on.
 
 # COMMAND ----------
 
@@ -1620,7 +1620,7 @@ END;
 # MAGIC
 # MAGIC **Planned headcount as a future covariate:** the input joins `headcount_plan` by cost center and month, and adds **three rows per series for the forecast months** with `planned_headcount` filled in and `amount` left `NULL`. `ai_forecast` then conditions next quarter's salaries on the hires you've already planned (revenue rows use company-wide headcount).
 # MAGIC
-# MAGIC *If AI Forecast V2 isn't enabled in this workspace yet, the cell falls back to version 1 (no covariates) so the rest of the notebook still runs — check the `model_version` column.*
+# MAGIC *`ai_forecast` v2 is generally available (GA). If your workspace can't run it yet (some workspaces, such as those with the compliance security profile, need a workspace admin to turn on **AI Forecast V2** on the **Previews** page), the cell falls back to version 1 (no covariates) so the rest of the notebook still runs — check the `model_version` column.*
 
 # COMMAND ----------
 
@@ -2238,7 +2238,7 @@ ask("What happens to cash if DSO improves by 1 day?", before=("Steps 2.5b and 2.
 # MAGIC | 3.10 | How good is it? | **MLflow** `mlflow.genai.evaluate`: extraction accuracy + precision / recall |
 # MAGIC | 3.11 | Tomorrow morning — only the new contracts | the same job, daily |
 # MAGIC
-# MAGIC > ⚠️ The job needs **Lakeflow AI Function Task** (Beta) and `ai_decide` needs the **AI Functions** previews — if these cells fail with *unknown task type* or *function not found*, ask a workspace admin to enable them on the **Previews** page.
+# MAGIC > ⚠️ The job needs **Lakeflow AI Function Task** (Beta) — if these cells fail with *unknown task type*, ask a workspace admin to enable it on the **Previews** page. `ai_decide` is generally available (GA). If it fails with *function not found* in a workspace with the compliance security profile, ask a workspace admin to check the **Previews** page for **AI Decide**.
 
 # COMMAND ----------
 
