@@ -21,7 +21,7 @@
 # MAGIC ---
 # MAGIC ### How to run
 # MAGIC 1. Keep the default **Serverless** compute. Steps that use `ai_forecast`, `ai_detect_anomalies` or `ai_top_drivers` (which run on Databricks SQL) automatically send their SQL to a **Serverless or Pro SQL warehouse** in your workspace (the notebook finds one for you).
-# MAGIC 2. A **workspace admin** enables these on the **Previews** page (profile menu → *Previews*): **Predictive AI Functions** (Beta — `ai_detect_anomalies`, `ai_predict_value`), **Lakeflow AI Function Task** (Beta — the contract-reading job), and the **AI Functions** preview for `ai_gen`. `ai_forecast` v2, `ai_top_drivers` and `ai_decide` are generally available (GA) and need no preview in most workspaces. Workspaces with the compliance security profile may still need **AI Forecast V2** turned on, and workspaces with the Enhanced Security and Compliance add-on **AI Decide**. **If any AI Function cell fails, this is the first thing to check.**
+# MAGIC 2. A **workspace admin** enables these on the **Previews** page (profile menu → *Previews*): **Predictive AI Functions** (Beta — `ai_detect_anomalies`, `ai_predict_value`), **Lakeflow AI Function Task** (Beta — the contract-reading job), and the **AI Functions** preview for `ai_gen`. `ai_forecast` v2, `ai_top_drivers` and `ai_decide` are generally available (GA) and need no preview in most workspaces. Workspaces with the compliance security profile may still need **AI Forecast V2** turned on; if `ai_decide` fails there with *function not found*, also check the **Previews** page for **AI Decide**. **If any AI Function cell fails, this is the first thing to check.**
 # MAGIC 3. Run **S.0–S.3** and set the widgets (`catalog`, `schema`, …) to a location where you can create tables. Then either **Run all** (about 45 minutes — mostly the contract-reading job, which starts in the background in step 0.8), or — better for learning — run section by section: each section ends with a **💬 Ask Genie** cell and a **🛠 Try it yourself** exercise.
 # MAGIC 4. **Every section and cell is numbered** (S.1, 0.1, 1.1 …) — look for the number in each cell's title.
 # MAGIC 5. **New to some of the code?** Ask **Genie Code** to explain any cell: click into it, open Genie Code and type `/explain` (or ask *"what does this cell do?"*).
@@ -2238,7 +2238,7 @@ ask("What happens to cash if DSO improves by 1 day?", before=("Steps 2.5b and 2.
 # MAGIC | 3.10 | How good is it? | **MLflow** `mlflow.genai.evaluate`: extraction accuracy + precision / recall |
 # MAGIC | 3.11 | Tomorrow morning — only the new contracts | the same job, daily |
 # MAGIC
-# MAGIC > ⚠️ The job needs **Lakeflow AI Function Task** (Beta) — if these cells fail with *unknown task type*, ask a workspace admin to enable it on the **Previews** page. `ai_decide` is generally available (GA); only workspaces with the Enhanced Security and Compliance add-on also need **AI Decide** turned on.
+# MAGIC > ⚠️ The job needs **Lakeflow AI Function Task** (Beta) — if these cells fail with *unknown task type*, ask a workspace admin to enable it on the **Previews** page. `ai_decide` is generally available (GA). If it fails with *function not found* in a workspace with the compliance security profile, ask a workspace admin to check the **Previews** page for **AI Decide**.
 
 # COMMAND ----------
 
