@@ -23,7 +23,7 @@
 # MAGIC ---
 # MAGIC ### How to run
 # MAGIC 1. Keep the default **Serverless** compute. Steps that use `ai_detect_anomalies`, `ai_forecast` or `ai_top_drivers` run on Databricks SQL, so the notebook sends their SQL to a **Serverless or Pro SQL warehouse** in your workspace (it finds one for you).
-# MAGIC 2. A **workspace admin** enables these on the **Previews** page (profile menu → *Previews*): **Predictive AI Functions** (Beta: `ai_predict_class`, `ai_predict_value`, `ai_detect_anomalies`, `ai_top_drivers`, `ai_forecast` v2) and the **AI Functions** preview for `ai_gen`. **If any AI Function cell fails, check this first.**
+# MAGIC 2. A **workspace admin** enables these on the **Previews** page (profile menu → *Previews*): **Predictive AI Functions** (Beta: `ai_predict_class`, `ai_predict_value`, `ai_detect_anomalies`) and the **AI Functions** preview for `ai_gen`. `ai_forecast` v2 and `ai_top_drivers` are generally available (GA); some workspaces, such as those with the compliance security profile, also need **AI Forecast V2** turned on. **If any AI Function cell fails, check this first.**
 # MAGIC 3. Run **S.0–S.3** and set the widgets (`catalog`, `schema`, …) to a location where you can create tables. Then either **Run all** (about 40 minutes), or, better for learning, run one section at a time. Each section ends with a **💬 Ask Genie** cell and a **🛠 Try it yourself** exercise.
 # MAGIC 4. **Every section and cell is numbered** (S.1, 0.1, 1.1 …). Look for the number in each cell's title.
 # MAGIC 5. **New to some of the code?** Ask **Genie Code** to explain any cell: click into it, open Genie Code and type `/explain` (or ask *"what does this cell do?"*).
@@ -2004,7 +2004,7 @@ show_uc_cards(title="Section 3 done: every table in the schema so far")
 # MAGIC | 4.2 | Forecast **maintenance cost** (parts + labor at $85/hour) by site | `ai_forecast` v2 |
 # MAGIC | 4.3 | Explain the **downtime change**: last 90 days vs the 90 days before | `ai_top_drivers` |
 # MAGIC
-# MAGIC Each monthly series is completed with **0 for months with no breakdowns**, so the forecast sees the quiet months too. The current, partial month is left out. `positive_only => true` keeps hours and dollars from going negative. *If AI Forecast v2 isn't enabled in this workspace yet, the cell falls back to version 1 so the rest of the notebook still runs. Check the `model_version` column.*
+# MAGIC Each monthly series is completed with **0 for months with no breakdowns**, so the forecast sees the quiet months too. The current, partial month is left out. `positive_only => true` keeps hours and dollars from going negative. *`ai_forecast` v2 is generally available (GA). If your workspace can't run it yet (some workspaces, such as those with the compliance security profile, need a workspace admin to turn on **AI Forecast V2** on the **Previews** page), the cell falls back to version 1 so the rest of the notebook still runs. Check the `model_version` column.*
 
 # COMMAND ----------
 
